@@ -441,3 +441,452 @@ def gen_faktur(kar, perintah):
         f"Status: terkirim ke email klien, arsip tersimpan di folder keuangan.\n"
         f"Diproses oleh: {kar['panggilan']}\n"
     )
+
+
+def gen_rekrutmen(kar, perintah):
+    posisi = random.choice(POSISI_LOWONGAN)
+    kandidat = random.sample(NAMA_ORANG, 3)
+    skor = sorted(random.sample(range(62, 96), 3), reverse=True)
+    kekuatan = random.sample(
+        ["menguasai dasar SQL", "portofolio desain rapi", "pengalaman konten 2 tahun",
+         "komunikasi lisan sangat baik", "terbiasa kerja target"],
+        3,
+    )
+    return (
+        f"LAPORAN REKRUTMEN - POSISI {posisi}\n"
+        f"{GARIS_SAMA}\n"
+        f"Tanggal: {_tanggal_baik(0)}\n"
+        f"Pelamar masuk: {random.randint(9, 28)} orang | Lolos screening: 3 orang\n"
+        f"\n"
+        f"Kandidat teratas:\n"
+        f" 1. {kandidat[0]} - skor {skor[0]}/100 - {kekuatan[0]}\n"
+        f" 2. {kandidat[1]} - skor {skor[1]}/100 - {kekuatan[1]}\n"
+        f" 3. {kandidat[2]} - skor {skor[2]}/100 - {kekuatan[2]}\n"
+        f"\n"
+        f"Rekomendasi: lanjutkan {kandidat[0]} ke tahap wawancara pada {_hari_kerja_berikut()} pukul 10.00 WIB.\n"
+        f"Disusun oleh: {kar['panggilan']} ({kar['jabatan']})\n"
+    )
+
+
+def gen_absensi(kar, perintah):
+    total = 14
+    hadir = random.randint(11, total)
+    terlambat = total - hadir
+    izin = random.randint(0, 2)
+    return (
+        f"LAPORAN ABSENSI HARI INI\n"
+        f"{GARIS_SAMA}\n"
+        f"Tanggal: {_tanggal_baik(0)}\n"
+        f"\n"
+        f"Hadir tepat waktu : {hadir}/{total} karyawan ({round(hadir / total * 100)} persen)\n"
+        f"Terlambat         : {terlambat} orang\n"
+        f"Izin/Cuti         : {izin} orang\n"
+        f"\n"
+        f"Catatan: {random.choice(['disiplin waktu minggu ini membaik dibanding minggu lalu', 'dua karyawan terlambat karena gangguan transportasi, telah dikonfirmasi', 'semua izin disertai surat resmi'])}\n"
+        f"Dibuat oleh: {kar['panggilan']} ({kar['jabatan']})\n"
+    )
+
+
+def gen_kampanye(kar, perintah):
+    anggaran = random.randint(5_000_000, 30_000_000)
+    return (
+        f"RENCANA KAMPANYE - {perintah.strip().capitalize()[:44] or 'Promosi Produk'}\n"
+        f"{GARIS_SAMA}\n"
+        f"Target audiens : usia 20-40, pekerja kota, pengguna ponsel aktif\n"
+        f"Channel        : {', '.join(random.sample(['Instagram', 'TikTok', 'Facebook', 'Email newsletter'], 3))}\n"
+        f"Durasi         : {random.randint(2, 6)} minggu\n"
+        f"Anggaran       : {rp(anggaran)}\n"
+        f"KPI utama      : {random.choice(['500 prospek baru', 'kenaikan kunjungan 30 persen', 'penjualan produk baru 100 unit'])}\n"
+        f"\n"
+        f"Milestone:\n"
+        f" Minggu 1: penyiapan materi dan jadwal unggahan\n"
+        f" Minggu 2-3: rilis konten utama dan iklan berbayar\n"
+        f" Minggu akhir: evaluasi KPI dan laporan ke Bu Rina\n"
+        f"\n"
+        f"Disusun oleh: {kar['panggilan']} ({kar['jabatan']})\n"
+    )
+
+
+def gen_konten(kar, perintah):
+    caption = random.choice(
+        [
+            "Kerja pintar bukan mimpi. PT. AI Sentosa siap bantu bisnismu tumbuh.",
+            "Satu tim, sejuta ide. Temukan layanan terbaik kami hari ini.",
+            "Dari ide jadi kenyataan. Cerita klien kami minggu ini menarik banget.",
+        ]
+    )
+    return (
+        f"DRAF KONTEN MEDIA SOSIAL\n"
+        f"{GARIS_SAMA}\n"
+        f"Platform  : {random.choice(['Instagram', 'TikTok', 'LinkedIn'])}\n"
+        f"Jenis     : {random.choice(['feed edukatif', 'video singkat 15 detik', 'testimoni klien'])}\n"
+        f"\n"
+        f"Caption:\n"
+        f" \"{caption}\"\n"
+        f"\n"
+        f"Hashtag: #{random.choice(['AIKantor', 'BisnisDigital', 'SentosaKreatif'])} #{random.choice(['Produktivitas', 'KerjaPintar', 'TimHebat'])}\n"
+        f"Jadwal unggah: {_hari_kerja_berikut()} pukul {_waktu_kerja()}\n"
+        f"Catatan: menunggu persetujuan Bu Rina sebelum tayang.\n"
+        f"Dibuat oleh: {kar['panggilan']}\n"
+    )
+
+
+def gen_penjualan(kar, perintah):
+    omzet = random.randint(45_000_000, 150_000_000)
+    transaksi = random.randint(12, 60)
+    return (
+        f"LAPORAN PENJUALAN\n"
+        f"{GARIS_SAMA}\n"
+        f"Periode        : {_tanggal_baik(0)}\n"
+        f"Total transaksi: {transaksi}\n"
+        f"Omzet          : {rp(omzet)}\n"
+        f"Produk terlaris: {random.choice(PRODUK)}\n"
+        f"Klien baru     : {random.randint(2, 7)} (antara lain {random.choice(NAMA_KLIEN)})\n"
+        f"\n"
+        f"Rekomendasi: {random.choice(['tawarkan paket perpanjangan ke klien lama pekan depan', 'naikkan stok layanan landing page, permintaan sedang tinggi', 'hubungi ulang 5 prospek yang belum membalas penawaran'])}\n"
+        f"Dibuat oleh: {kar['panggilan']} ({kar['jabatan']})\n"
+    )
+
+
+def gen_tiket_it(kar, perintah):
+    nomor = random.randint(1000, 9999)
+    diagnosa, solusi = random.choice(
+        [
+            ("kabel LAN mengendur di port switch lantai 1", "pasang ulang konektor dan uji kecepatan 1 Gbps"),
+            ("penyimpanan laptop hampir penuh (sisa 2 persen)", "bersihkan berkas sementara dan pindah arsip ke server"),
+            ("driver printer korup setelah pembaruan sistem", "instal ulang driver resmi versi terakhir"),
+        ]
+    )
+    return (
+        f"TIKET DUKUNGAN IT #{nomor}\n"
+        f"{GARIS_SAMA}\n"
+        f"Laporan : {perintah.strip()}\n"
+        f"Status  : Selesai ditangani\n"
+        f"\n"
+        f"Diagnosa : {diagnosa}\n"
+        f"Solusi   : {solusi}\n"
+        f"Waktu    : {_waktu_kerja()}, durasi penanganan {random.randint(10, 45)} menit\n"
+        f"\n"
+        f"Peralatan sudah normal kembali. Simpan tiket ini sebagai rujukan bila\n"
+        f"masalah serupa terulang. Ditangani oleh: {kar['panggilan']} (IT Support)\n"
+    )
+
+
+def gen_reset_password(kar, perintah):
+    return (
+        f"PROSES RESET AKUN\n"
+        f"{GARIS_SAMA}\n"
+        f"Permintaan: {perintah.strip()}\n"
+        f"\n"
+        f"Langkah yang sudah dijalankan:\n"
+        f" 1. Verifikasi identitas pemohon melalui email kantor.\n"
+        f" 2. Kata sandi sementara dibuat dan dikirim pribadi.\n"
+        f" 3. Wajib ganti sandi saat login pertama (min. 12 karakter).\n"
+        f"\n"
+        f"Status: selesai. Sesi lama otomatis keluar demi keamanan.\n"
+        f"Diproses oleh: {kar['panggilan']} (IT Support)\n"
+    )
+
+
+def gen_jaringan(kar, perintah):
+    ping = random.randint(4, 38)
+    return (
+        f"PEMERIKSAAN JARINGAN\n"
+        f"{GARIS_SAMA}\n"
+        f"Permintaan : {perintah.strip()}\n"
+        f"Waktu cek  : {_waktu_kerja()}\n"
+        f"\n"
+        f"Koneksi internet  : NORMAL (ping rata-rata {ping} ms)\n"
+        f"Wi-Fi lantai 1    : {'stabil, 24 perangkat terhubung' if ping < 30 else 'sedikit padat di ruang meeting, disarankan tambah titik akses'}\n"
+        f"Wi-Fi lantai 2    : stabil, 17 perangkat terhubung\n"
+        f"Server internal   : aktif, pemakaian penyimpanan {random.randint(38, 82)} persen\n"
+        f"\n"
+        f"Rekomendasi: {random.choice(['jadwalkan pemeriksaan ulang pekan depan', 'tambah satu titik akses di area meeting', 'tidak ada tindakan, kondisi sehat'])}\n"
+        f"Teknisi: {kar['panggilan']}\n"
+    )
+
+
+def gen_patroli(kar, perintah):
+    shift = random.choice(["Pagi (07.00-15.00)", "Siang (15.00-23.00)", "Malam (23.00-07.00)"])
+    return (
+        f"LAPORAN KEAMANAN - SHIFT {shift}\n"
+        f"{GARIS_SAMA}\n"
+        f"Tanggal: {_tanggal_baik(0)}\n"
+        f"Petugas: {kar['panggilan']}\n"
+        f"\n"
+        f"Hasil patroli:\n"
+        f" 1. Semua pintu akses terkunci, kartu berfungsi normal.\n"
+        f" 2. CCTV {random.randint(6, 9)} titik merekam normal, penyimpanan aman.\n"
+        f" 3. Tamu hari ini: {random.randint(1, 5)} orang, semua tercatat di buku tamu.\n"
+        f" 4. {random.choice(['Tidak ada temuan penyimpangan.', 'Satu kotak paket kurir disimpan di pos hingga diambil penerima.', 'Area parkir rapi, tidak ada kendaraan menginap.'])}\n"
+        f"\n"
+        f"Kesimpulan: kondisi kantor AMAN dan terkendali.\n"
+    )
+
+
+def gen_keputusan(kar, perintah):
+    arahan = random.sample(
+        [
+            "Naikkan fokus ke layanan dengan margin tertinggi mulai bulan ini.",
+            "Rapat evaluasi mingguan wajib dihadiri semua manajer tanpa kecuali.",
+            "Kurangi langganan software yang pemakaiannya di bawah 20 persen.",
+            "Setiap divisi menyampaikan satu usulan efisiensi sebelum akhir bulan.",
+            "Prioritaskan kepuasan klien lama; biaya menjaga klien lebih murah daripada mencari baru.",
+        ],
+        3,
+    )
+    return (
+        f"ARAHAN DIREKSI\n"
+        f"{GARIS_SAMA}\n"
+        f"Dari   : {kar['nama']} (Direktur Utama)\n"
+        f"Tanggal: {_tanggal_baik(0)}\n"
+        f"Menanggapi: {perintah.strip()}\n"
+        f"\n"
+        f"Keputusan dan arahan:\n"
+        + "\n".join(f" {i+1}. {a}" for i, a in enumerate(arahan))
+        + f"\n\nPesan penutup: mari kita eksekusi cepat dan laporkan hasilnya pekan depan.\n"
+        f"Sekretaris mencatat arahan ini: Bu Sari.\n"
+    )
+
+
+def gen_target(kar, perintah):
+    target = random.randint(80_000_000, 250_000_000)
+    return (
+        f"PENETAPAN TARGET\n"
+        f"{GARIS_SAMA}\n"
+        f"Periode: bulan depan\n"
+        f"\n"
+        f"Target omzet perusahaan : {rp(target)}\n"
+        f"Bagian Marketing        : {rp(int(target * 0.6))}\n"
+        f"Bagian Layanan TI       : {rp(int(target * 0.4))}\n"
+        f"\n"
+        f"Syarat bonus tim: tercapai minimal 90 persen dari target.\n"
+        f"Pemantauan: laporan dua mingguan oleh masing-masing manajer.\n"
+        f"Ditetapkan oleh: {kar['panggilan']}\n"
+    )
+
+
+def gen_laporan_divisi(kar, perintah):
+    return (
+        f"LAPORAN DIVISI {kar['divisi'].upper()}\n"
+        f"{GARIS_SAMA}\n"
+        f"Tanggal: {_tanggal_baik(0)}\n"
+        f"Manajer: {kar['panggilan']}\n"
+        f"\n"
+        f"Progres minggu ini:\n"
+        f" 1. {random.choice(['Tiga tugas utama selesai tepat waktu', 'Satu proyek melewati tenggat, sudah diberi jadwal tebus', 'Dua tugas baru masuk dan langsung didistribusikan'])}\n"
+        f" 2. {random.choice(['Tidak ada kendala berarti minggu ini', 'Satu kendala teknis sedang dibereskan oleh tim', 'Kapasitas tim mulai penuh, usulkan tambah satu staf'])}\n"
+        f" 3. {random.choice(['Moral tim baik, dua karyawan menyelesaikan pelatihan internal', 'Rapat internal rutin berjalan dua kali', 'Dokumentasi proses mulai dirapikan'])}\n"
+        f"\n"
+        f"Rencana pekan depan: {random.choice(['menuntaskan sisa pekerjaan dan memulai tugas berikutnya', 'evaluasi alat kerja tim', 'fokus pada tugas dengan dampak terbesar'])}\n"
+    )
+
+
+def gen_koordinasi(kar, perintah):
+    tim = random.sample(
+        ["Rizky", "Dewi", "Fajar", "Tono", "Agus", "Sinta", "Joko"], 3
+    )
+    return (
+        f"BRIEFING KOORDINASI - {kar['jabatan'].upper()}\n"
+        f"{GARIS_SAMA}\n"
+        f"Tanggal: {_tanggal_baik(0)} pukul {_waktu_kerja()}\n"
+        f"Peserta: {', '.join(tim)}\n"
+        f"\n"
+        f"Poin koordinasi:\n"
+        f" 1. Pembagian tugas minggu ini sudah dipasang di papan tugas.\n"
+        f" 2. {random.choice(['Prioritas: tugas dari Pak Budi harus duluan.', 'Tenggat klien hari Jumat tidak boleh bergeser.', 'Semua hasil kerja direview sebelum dikirim ke klien.'])}\n"
+        f" 3. Kendala secepatnya dilaporkan, jangan ditunggu tenggat.\n"
+        f"\n"
+        f"Catatan: {random.choice(['tidak ada hambatan besar', 'satu anggota izin, tugasnya dialihkan sementara', 'butuh satu pertemuan lanjutan dengan Keuangan'])}\n"
+    )
+
+
+def gen_tamu(kar, perintah):
+    return (
+        f"LAPORAN BUKU TAMU\n"
+        f"{GARIS_SAMA}\n"
+        f"Tanggal: {_tanggal_baik(0)}\n"
+        f"\n"
+        f" 1. {random.choice(NAMA_ORANG)} - {random.choice(NAMA_KLIEN)} - keperluan: rapat penawaran - masuk {random.randint(9, 10)}.{random.choice(['00', '15', '30'])} WIB\n"
+        f" 2. {random.choice(NAMA_ORANG)} - kurir paket - keperluan: pengiriman dokumen - masuk 12.{random.choice(['00', '20', '40'])} WIB\n"
+        f"\n"
+        f"Semua tamu tercatat dan sudah ditemani ke tujuan masing-masing.\n"
+        f"Petugas: {kar['panggilan']}\n"
+    )
+
+
+def gen_tugas_umum(kar, perintah):
+    rambu = {
+        "Direktur Utama": "Arahan sudah saya catat dan akan menjadi perhatian perusahaan.",
+        "Sekretaris Direksi": "Saya catat di agenda dan pantau sampai tuntas.",
+        "Manajer TI": "Saya terjemahkan menjadi daftar tugas untuk tim TI.",
+        "Programmer Senior": "Saya kerjakan sesuai standar kode tim kami.",
+        "Programmer Junior": "Saya pelajari dulu lalu kerjakan, insya Allah cepat.",
+        "Desainer Grafis": "Saya buatkan draf visualnya, kasih waktu sedikit ya.",
+        "IT Support": "Saya turun tangan sekarang juga.",
+        "Manajer Keuangan": "Saya periksa sisi angkanya dulu sebelum diputuskan.",
+        "Staf Keuangan": "Saya proses sesuai alur pencatatan keuangan.",
+        "Manajer HRD": "Saya tangani dengan memperhatikan kenyamanan tim.",
+        "Staf HRD": "Saya siapkan dokumen dan jadwalnya.",
+        "Manajer Marketing": "Saya susun strateginya dan bagi tugas ke tim.",
+        "Staf Marketing": "Saya buatkan bahan promosinya segera.",
+        "Petugas Keamanan": "Saya cek keliling dan pastikan kondisi aman.",
+    }
+    return (
+        f"CATATAN PENGERJAAN TUGAS\n"
+        f"{GARIS_SAMA}\n"
+        f"Perintah : {perintah.strip()}\n"
+        f"Pelaksana: {kar['panggilan']} ({kar['jabatan']})\n"
+        f"\n"
+        f"Langkah yang saya ambil:\n"
+        f" 1. Memahami perintah dan mencatat detail penting.\n"
+        f" 2. Menyiapkan bahan/alat sesuai keahlian saya: {', '.join(kar['keahlian'][:3])}.\n"
+        f" 3. Mengerjakan dan memeriksa ulang hasil sebelum dilaporkan.\n"
+        f"\n"
+        f"{rambu.get(kar['jabatan'], 'Saya kerjakan sebaik mungkin.')}\n"
+        f"Estimasi selesai: {_hari_kerja_berikut()}.\n"
+    )
+
+
+# ------------------------------------------------------------- router
+
+# Daftar (kata kunci, generator). Urutan penting: yang lebih spesifik dulu.
+KATA_KUNCI = [
+    ("laporan keuangan", gen_laporan_keuangan),
+    ("perbaiki komputer", gen_tiket_it),
+    ("perbaiki laptop", gen_tiket_it),
+    ("perbaiki printer", gen_tiket_it),
+    ("komputer", gen_tiket_it),
+    ("laptop", gen_tiket_it),
+    ("printer", gen_tiket_it),
+    ("password", gen_reset_password),
+    ("sandi", gen_reset_password),
+    ("wifi", gen_jaringan),
+    ("jaringan", gen_jaringan),
+    ("internet", gen_jaringan),
+    ("bug", gen_bug),
+    ("error", gen_bug),
+    ("perbaiki", gen_bug),
+    ("kode", gen_kode),
+    ("program", gen_kode),
+    ("script", gen_kode),
+    ("aplikasi", gen_kode),
+    ("fitur", gen_kode),
+    ("wireframe", gen_ui_ux),
+    ("ui/ux", gen_ui_ux),
+    ("ui ux", gen_ui_ux),
+    ("prototipe", gen_ui_ux),
+    ("ilustrasi", gen_ilustrasi),
+    ("maskot", gen_ilustrasi),
+    ("sketsa", gen_ilustrasi),
+    ("video", gen_video),
+    ("editing", gen_video),
+    ("motion", gen_video),
+    ("reel", gen_video),
+    ("branding", gen_branding),
+    ("identitas visual", gen_branding),
+    ("moodboard", gen_branding),
+    ("desain", gen_desain),
+    ("logo", gen_desain),
+    ("banner", gen_desain),
+    ("mockup", gen_desain),
+    ("poster", gen_desain),
+    ("notulen", gen_notulen),
+    ("undangan", gen_undangan),
+    ("rapat", gen_rapat),
+    ("meeting", gen_rapat),
+    ("jadwal", gen_rapat),
+    ("anggaran", gen_anggaran),
+    ("budget", gen_anggaran),
+    ("faktur", gen_faktur),
+    ("tagihan", gen_faktur),
+    ("rekrut", gen_rekrutmen),
+    ("kandidat", gen_rekrutmen),
+    ("lamaran", gen_rekrutmen),
+    ("absensi", gen_absensi),
+    ("kehadiran", gen_absensi),
+    ("kampanye", gen_kampanye),
+    ("iklan", gen_kampanye),
+    ("sosmed", gen_kampanye),
+    ("instagram", gen_kampanye),
+    ("konten", gen_konten),
+    ("caption", gen_konten),
+    ("penjualan", gen_penjualan),
+    ("omzet", gen_penjualan),
+    ("klien", gen_penjualan),
+    ("cctv", gen_patroli),
+    ("patroli", gen_patroli),
+    ("keamanan", gen_patroli),
+    ("tamu", gen_tamu),
+    ("target", gen_target),
+    ("laporan divisi", gen_laporan_divisi),
+    ("koordinasi", gen_koordinasi),
+    ("keputusan", gen_keputusan),
+    ("strategi", gen_keputusan),
+    ("arahan", gen_keputusan),
+]
+
+# Tugas bawaan jika tidak ada kata kunci yang cocok
+BAWAAN_JABATAN = {
+    "Direktur Utama": gen_keputusan,
+    "Sekretaris Direksi": gen_rapat,
+    "Manajer TI": gen_laporan_divisi,
+    "Programmer Senior": gen_kode,
+    "Programmer Junior": gen_kode,
+    "Desainer Grafis": gen_desain,
+    "Kepala Divisi Desain": gen_branding,
+    "Desainer UI/UX": gen_ui_ux,
+    "Ilustrator": gen_ilustrasi,
+    "Editor Video & Motion": gen_video,
+    "IT Support": gen_tiket_it,
+    "Manajer Keuangan": gen_laporan_keuangan,
+    "Staf Keuangan": gen_faktur,
+    "Manajer HRD": gen_rekrutmen,
+    "Staf HRD": gen_absensi,
+    "Manajer Marketing": gen_kampanye,
+    "Staf Marketing": gen_konten,
+    "Petugas Keamanan": gen_patroli,
+}
+
+# Kalimat pembuka dan penutup sesuai karakter
+PEMBUKA_UMUM = [
+    "Siap, langsung saya kerjakan sekarang.",
+    "Baik, saya proses ya, mohon sebentar.",
+    "Oke, saya tangani dari sini.",
+    "Noted. Saya mulai sekarang dan lapor begitu selesai.",
+    "Baik, ini pekerjaan saya. Sedang saya rapikan hasilnya.",
+]
+PEMBUKA_PERAN = {
+    "Direktur Utama": ["Baik, mari kita eksekusi.", "Ini penting. Saya putuskan sekarang."],
+    "Petugas Keamanan": ["Siap, saya cek keliling dulu.", "Dimengerti. Saya periksa sekarang."],
+    "Programmer Senior": ["Oke, saya buka editor dulu.", "Baik, saya tulis kodenya."],
+    "Kepala Divisi Desain": ["Baik, tim desain saya gerakkan sekarang.", "Siap. Saya tetapkan arah visualnya."],
+    "Desainer UI/UX": ["Oke, saya buka kanvas dulu.", "Siap, saya mulai dari alur penggunanya."],
+    "Ilustrator": ["Siap, saya ambil pensil digital dulu.", "Menarik. Saya mulai sketsanya sekarang."],
+    "Editor Video & Motion": ["Oke, timeline saya siapkan.", "Siap, saya potong-potong materinya dulu."],
+}
+PENUTUP_UMUM = [
+    "Selesai, silakan dicek ya.",
+    "Hasilnya sudah siap, semoga sesuai harapan.",
+    "Tugas selesai. Kalau ada revisi, tinggal bilang saja.",
+    "Sudah saya rampungkan, silakan dipakai.",
+    "Beres. Detail lengkap ada di laporan di atas.",
+]
+
+
+def buat_hasil_lokal(kar, perintah):
+    """Jalankan perintah dengan mesin lokal.
+
+    Mengembalikan tuple (pembuka, hasil_kerja, penutup).
+    """
+    teks = perintah.lower()
+    generator = None
+    for kata, gen in KATA_KUNCI:
+        if kata in teks:
+            generator = gen
+            break
+    if generator is None:
+        generator = BAWAAN_JABATAN.get(kar["jabatan"], gen_tugas_umum)
+    pembuka = random.choice(PEMBUKA_PERAN.get(kar["jabatan"], PEMBUKA_UMUM))
+    penutup = random.choice(PENUTUP_UMUM)
+    return pembuka, generator(kar, perintah), penutup
