@@ -1,0 +1,15 @@
+# Lingkungan virtual Python
+.venv/
+venv/
+
+# Berkas cache Python
+__pycache__/
+*.pyc
+*.pyo
+
+# Konfigurasi rahasia (jangan diunggah!)
+.env
+
+# Sistem operasi
+.DS_Store
+Thumbs.db

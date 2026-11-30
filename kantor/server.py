@@ -1,0 +1,308 @@
+"""Server web dashboard Kantor AI (Flask).
+
+Menyediakan:
+  GET  /                        -> halaman dashboard
+  GET  /api/status              -> kondisi kantor realtime (karyawan, log, statistik)
+  POST /api/perintah            -> beri perintah kepada satu karyawan
+  POST /api/proyek-paralel      -> beri satu perintah ke BANYAK karyawan sekaligus;
+                                   setiap karyawan dikerjakan di thread sendiri
+                                   sehingga semua bekerja secara paralel
+  POST /api/karyawan/<id>/status -> kirim istirahat / panggil kembali kerja
+
+Semua perintah dikerjakan di latar belakang (thread) agar dashboard
+tetap responsif, dan status diperbarui lewat polling /api/status.
+"""
+
+import itertools
+import os
+import random
+import threading
+import time
+from datetime import datetime
+
+from flask import Flask, jsonify, render_template, request
+
+from . import mesin_ai
+from .data_karyawan import DIVISI_URUT, KARYAWAN
+
+# Folder template/statik ada di akar project (satu tingkat di atas paket kantor)
+AKAR_PROJECT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+app = Flask(
+    __name__,
+    template_folder=os.path.join(AKAR_PROJECT, "templates"),
+    static_folder=os.path.join(AKAR_PROJECT, "static"),
+)
+
+KUNCI = threading.Lock()
+PENGHITUNG_TUGAS = itertools.count(1)
+BATAS_LOG = 200
+BATAS_RIWAYAT = 40
+
+# Kondisi kantor (semua akses diamankan dengan KUNCI)
+KEADAAN = {
+    kar["id"]: {
+        "id": kar["id"],
+        "nama": kar["nama"],
+        "panggilan": kar["panggilan"],
+        "jabatan": kar["jabatan"],
+        "divisi": kar["divisi"],
+        "nip": kar["nip"],
+        "keahlian": kar["keahlian"],
+        "status": "tersedia",
+        "riwayat": [],
+        "tugas_saat_ini": "",
+    }
+    for kar in KARYAWAN
+}
+LOG_AKTIVITAS = []
+STATISTIK = {"tugas_selesai": 0, "tugas_berjalan": 0, "proyek_paralel": 0}
+
+
+def catat_log(teks):
+    """Tambah baris ke log aktivitas kantor."""
+    LOG_AKTIVITAS.append(
+        {"waktu": datetime.now().strftime("%H:%M:%S"), "teks": teks}
+    )
+    if len(LOG_AKTIVITAS) > BATAS_LOG:
+        del LOG_AKTIVITAS[:-BATAS_LOG]
+
+
+# --------------------------------------------------------- latar belakang
+
+def _proses_perintah(kar_id, perintah):
+    """Dijalankan di thread: kerjakan tugas, lalu laporkan hasil."""
+    kar = KEADAAN[kar_id]
+    time.sleep(random.uniform(0.8, 1.8))  # jeda "sedang bekerja"
+    hasil = mesin_ai.buat_hasil(kar, perintah)
+    waktu = datetime.now().strftime("%H:%M:%S")
+    with KUNCI:
+        kar["riwayat"].append(
+            {
+                "waktu": waktu,
+                "peran": "karyawan",
+                "teks": hasil["pembuka"],
+                "hasil": hasil["hasil"],
+                "penutup": hasil["penutup"],
+                "mesin": hasil["mesin"],
+            }
+        )
+        if len(kar["riwayat"]) > BATAS_RIWAYAT:
+            del kar["riwayat"][:-BATAS_RIWAYAT]
+        kar["status"] = "tersedia"
+        kar["tugas_saat_ini"] = ""
+        STATISTIK["tugas_selesai"] += 1
+        STATISTIK["tugas_berjalan"] = max(0, STATISTIK["tugas_berjalan"] - 1)
+        catat_log(f"{kar['panggilan']} menyelesaikan tugas ({hasil['mesin']})")
+
+
+def _pekerja_santai():
+    """Aktivitas sela: karyawan yang tersedia sesekali terlihat bekerja."""
+    while True:
+        time.sleep(random.uniform(18, 32))
+        with KUNCI:
+            kandidat = [
+                kar for kar in KEADAAN.values() if kar["status"] == "tersedia"
+            ]
+        if not kandidat:
+            continue
+        kar = random.choice(kandidat)
+        kalimat = mesin_ai.kalimat_santai(kar["divisi"])
+        if kalimat:
+            catat_log(f"{kar['panggilan']} {kalimat}.")
+
+
+def mulai_latar_belakang():
+    """Jalankan sekali saat server pertama kali aktif."""
+    catat_log("Kantor PT. AI Sentosa dibuka. Semua karyawan siap bekerja.")
+    threading.Thread(target=_pekerja_santai, daemon=True).start()
+
+
+# ------------------------------------------------------------- rute HTTP
+
+@app.route("/")
+def halaman_dashboard():
+    return render_template("dashboard.html")
+
+
+@app.route("/api/status")
+def api_status():
+    with KUNCI:
+        karyawan = []
+        for kar_id in KEADAAN:
+            kar = KEADAAN[kar_id]
+            karyawan.append(
+                {
+                    "id": kar["id"],
+                    "nama": kar["nama"],
+                    "panggilan": kar["panggilan"],
+                    "jabatan": kar["jabatan"],
+                    "divisi": kar["divisi"],
+                    "nip": kar["nip"],
+                    "keahlian": kar["keahlian"],
+                    "status": kar["status"],
+                    "tugas_saat_ini": kar["tugas_saat_ini"],
+                    "riwayat": list(kar["riwayat"]),
+                }
+            )
+        log = list(LOG_AKTIVITAS)
+        statistik = dict(STATISTIK)
+    urutan_divisi = {nama: i for i, nama in enumerate(DIVISI_URUT)}
+    karyawan.sort(key=lambda k: (urutan_divisi.get(k["divisi"], 99), k["nama"]))
+    return jsonify(
+        {
+            "kantor": "PT. AI Sentosa",
+            "mesin": mesin_ai.status_mesin(),
+            "waktu": datetime.now().strftime("%H:%M:%S"),
+            "karyawan": karyawan,
+            "log": log[-60:],
+            "statistik": statistik,
+        }
+    )
+
+
+@app.route("/api/perintah", methods=["POST"])
+def api_perintah():
+    isi = request.get_json(silent=True) or {}
+    kar_id = isi.get("karyawan_id", "")
+    teks = (isi.get("teks") or "").strip()
+    if kar_id not in KEADAAN:
+        return jsonify({"ok": False, "pesan": "Karyawan tidak ditemukan."}), 400
+    if not teks:
+        return jsonify({"ok": False, "pesan": "Perintah masih kosong."}), 400
+    if len(teks) > 300:
+        teks = teks[:300]
+
+    with KUNCI:
+        kar = KEADAAN[kar_id]
+        if kar["status"] == "sibuk":
+            return (
+                jsonify(
+                    {
+                        "ok": False,
+                        "pesan": f"{kar['panggilan']} sedang mengerjakan tugas lain, tunggu sebentar.",
+                    }
+                ),
+                409,
+            )
+        if kar["status"] in ("istirahat", "rapat"):
+            catat_log(f"{kar['panggilan']} kembali bekerja karena menerima perintah.")
+        nomor = next(PENGHITUNG_TUGAS)
+        ringkas = teks if len(teks) <= 48 else teks[:45] + "..."
+        kar["status"] = "sibuk"
+        kar["tugas_saat_ini"] = f"Tugas #{nomor}: {ringkas}"
+        kar["riwayat"].append(
+            {
+                "waktu": datetime.now().strftime("%H:%M:%S"),
+                "peran": "anda",
+                "teks": teks,
+            }
+        )
+        if len(kar["riwayat"]) > BATAS_RIWAYAT:
+            del kar["riwayat"][:-BATAS_RIWAYAT]
+        STATISTIK["tugas_berjalan"] += 1
+        catat_log(f"{kar['panggilan']} menerima Tugas #{nomor}: {ringkas}")
+
+    threading.Thread(
+        target=_proses_perintah, args=(kar_id, teks), daemon=True
+    ).start()
+    return jsonify({"ok": True, "tugas": nomor})
+
+
+@app.route("/api/proyek-paralel", methods=["POST"])
+def api_proyek_paralel():
+    """Beri satu perintah ke banyak karyawan sekaligus (kerja paralel).
+
+    Body JSON:
+        teks   : perintah yang dikirim ke semua karyawan terpilih
+        divisi : (opsional) batasi hanya ke satu divisi; kosong = semua
+    Setiap karyawan yang menerima tugas dikerjakan di thread sendiri,
+    jadi seluruh divisi menyelesaikan tugasnya secara bersamaan.
+    """
+    isi = request.get_json(silent=True) or {}
+    teks = (isi.get("teks") or "").strip()
+    divisi = (isi.get("divisi") or "").strip()
+    if not teks:
+        return jsonify({"ok": False, "pesan": "Perintah masih kosong."}), 400
+    if len(teks) > 300:
+        teks = teks[:300]
+    if divisi and divisi not in DIVISI_URUT:
+        return jsonify({"ok": False, "pesan": "Divisi tidak dikenal."}), 400
+
+    nomor = next(PENGHITUNG_TUGAS)
+    ringkas = teks if len(teks) <= 48 else teks[:45] + "..."
+    waktu = datetime.now().strftime("%H:%M:%S")
+    ditugaskan = []
+    dilewati = []
+
+    with KUNCI:
+        for kar in KEADAAN.values():
+            if divisi and kar["divisi"] != divisi:
+                continue
+            if kar["status"] == "sibuk":
+                dilewati.append(kar["panggilan"])
+                continue
+            if kar["status"] in ("istirahat", "rapat"):
+                catat_log(f"{kar['panggilan']} kembali bekerja karena proyek paralel.")
+            kar["status"] = "sibuk"
+            kar["tugas_saat_ini"] = f"Paralel #{nomor}: {ringkas}"
+            kar["riwayat"].append(
+                {
+                    "waktu": waktu,
+                    "peran": "anda",
+                    "teks": f"[Paralel #{nomor}] {teks}",
+                }
+            )
+            if len(kar["riwayat"]) > BATAS_RIWAYAT:
+                del kar["riwayat"][:-BATAS_RIWAYAT]
+            STATISTIK["tugas_berjalan"] += 1
+            catat_log(f"{kar['panggilan']} menerima Paralel #{nomor}: {ringkas}")
+            ditugaskan.append(kar["id"])
+        STATISTIK["proyek_paralel"] += 1
+
+    # Semua tugas dilempar hampir bersamaan: satu thread per karyawan.
+    for kar_id in ditugaskan:
+        threading.Thread(
+            target=_proses_perintah, args=(kar_id, teks), daemon=True
+        ).start()
+
+    pesan = f"Proyek paralel #{nomor} dimulai: {len(ditugaskan)} karyawan bekerja serentak."
+    if dilewati:
+        daftar = ", ".join(dilewati[:5]) + ("..." if len(dilewati) > 5 else "")
+        pesan += f" Dilewati karena sibuk ({len(dilewati)}): {daftar}"
+    return jsonify(
+        {
+            "ok": True,
+            "tugas": nomor,
+            "jumlah": len(ditugaskan),
+            "dilewati": dilewati,
+            "pesan": pesan,
+        }
+    )
+
+
+@app.route("/api/karyawan/<kar_id>/status", methods=["POST"])
+def api_status_karyawan(kar_id):
+    if kar_id not in KEADAAN:
+        return jsonify({"ok": False, "pesan": "Karyawan tidak ditemukan."}), 400
+    isi = request.get_json(silent=True) or {}
+    aksi = isi.get("aksi", "")
+    with KUNCI:
+        kar = KEADAAN[kar_id]
+        if aksi == "istirahat":
+            if kar["status"] == "sibuk":
+                return (
+                    jsonify(
+                        {"ok": False, "pesan": f"{kar['panggilan']} masih menyelesaikan tugas."}
+                    ),
+                    409,
+                )
+            kar["status"] = "istirahat"
+            catat_log(f"{kar['panggilan']} pergi istirahat.")
+        elif aksi == "kembali":
+            if kar["status"] == "sibuk":
+                return jsonify({"ok": True, "pesan": "Sudah bekerja."})
+            kar["status"] = "tersedia"
+            catat_log(f"{kar['panggilan']} kembali ke meja kerja.")
+        else:
+            return jsonify({"ok": False, "pesan": "Aksi tidak dikenal."}), 400
+    return jsonify({"ok": True})
