@@ -8,6 +8,8 @@ Setiap generator mengembalikan teks multi-baris yang tampil di dashboard.
 import random
 from datetime import datetime, timedelta
 
+from .data_karyawan import DIVISI_URUT, KARYAWAN, karyawan_by_id
+
 GARIS_SAMA = "=" * 46
 GARIS_TIPIS = "-" * 46
 
@@ -748,10 +750,176 @@ def gen_tugas_umum(kar, perintah):
     )
 
 
+# ---------------------------------------- distribusi tugas oleh Bu Sari
+
+# Divisi yang personilnya dipinjam divisi lain sesuai arahan direksi.
+# Karyawan tiga divisi ini tidak diberi tugas di divisinya sendiri.
+DIVISI_PINJAMAN = ("Keuangan", "SDM", "Marketing")
+
+# Urutan prioritas divisi tujuan penugasan silang.
+PRIORITAS_TUJUAN = ("Desain", "Teknologi Informasi")
+
+# Peta jabatan -> deskripsi tugas inti sesuai keahliannya.
+TUGAS_PER_JABATAN = {
+    "Direktur Utama": "menetapkan prioritas akhir dan menyetujui hasil kerja",
+    "Manajer TI": "memecah kebutuhan menjadi daftar tugas teknis dan menetapkan tenggat",
+    "Programmer Senior": "membangun bagian inti, memeriksa kode, dan menjaga kualitas",
+    "Programmer Junior": "mengerjakan modul yang ditugaskan dan menulis dokumentasinya",
+    "IT Support": "menyiapkan perangkat, akses, dan lingkungan kerja tim",
+    "Kepala Divisi Desain": "menetapkan arah visual dan memeriksa hasil akhir tim",
+    "Desainer Grafis": "mengerjakan aset visual utama sesuai kebutuhan",
+    "Desainer UI/UX": "menyusun alur, wireframe, dan prototipe antarmuka",
+    "Ilustrator": "membuat ilustrasi dan elemen visual pendukung",
+    "Editor Video & Motion": "menyiapkan materi video dan motion bila dibutuhkan",
+    "Petugas Keamanan": "mengawal akses tamu dan keamanan area selama pengerjaan",
+}
+
+# Penugasan silang tetap: personil Keuangan/SDM/Marketing membantu divisi
+# lain dengan keahlian asalnya (utamakan Desain dan Teknologi Informasi).
+PENUGASAN_SILANG = {
+    "lina": ("Teknologi Informasi", "menyusun estimasi anggaran dan biaya proyek"),
+    "tono": ("Teknologi Informasi", "membantu pengujian aplikasi dan mencatat hasil uji"),
+    "agus": ("Teknologi Informasi", "menyiapkan dokumentasi dan panduan pemakaian"),
+    "maya": ("Desain", "menata jadwal dan beban kerja tim desain"),
+    "rina": ("Desain", "menyusun brief kebutuhan konten dan materi promosi"),
+    "sinta": ("Desain", "menyiapkan teks caption dan copywriting materi"),
+}
+
+# Kata kunci perintah -> divisi inti yang dibutuhkan. Keuangan/SDM/Marketing
+# sengaja tidak masuk daftar: personilnya selalu dipinjam divisi lain,
+# sehingga divisinya sendiri bisa dilewati bila tidak dibutuhkan perintah.
+KATA_KUNCI_DIVISI_INTI = [
+    (("kode", "program", "script", "aplikasi", "fitur", "bug", "error", "sistem",
+      "database", "server", "website", "backup", "jaringan", "wifi", "internet",
+      "laptop", "komputer", "printer", "password", "sandi"), "Teknologi Informasi"),
+    (("desain", "logo", "banner", "poster", "mockup", "ilustrasi", "maskot",
+      "sketsa", "ui/ux", "ui ux", "wireframe", "prototipe", "branding",
+      "moodboard", "video", "editing", "motion", "reel", "visual", "kreatif"), "Desain"),
+    (("rapat", "meeting", "notulen", "undangan", "jadwal", "agenda", "surat",
+      "arahan", "keputusan"), "Manajemen"),
+    (("cctv", "patroli", "keamanan", "tamu"), "Keamanan"),
+]
+
+
+def _divisi_dibutuhkan(perintah):
+    """Deteksi divisi inti yang dibutuhkan dari kata kunci perintah."""
+    teks = perintah.lower()
+    dibutuhkan = []
+    for kata, divisi in KATA_KUNCI_DIVISI_INTI:
+        if divisi in dibutuhkan:
+            continue
+        if any(k in teks for k in kata):
+            dibutuhkan.append(divisi)
+    if not dibutuhkan:
+        dibutuhkan = ["Teknologi Informasi", "Desain"]
+    return dibutuhkan
+
+
+def gen_delegasi(kar, perintah):
+    """Bu Sari membagikan tugas ke para karyawan sesuai keahlian, divisi,
+    dan kebutuhan perintah. Divisi yang tidak dibutuhkan dilewati, dan
+    personil Keuangan/SDM/Marketing dipinjam divisi lain (utama Desain/TI).
+    """
+    perlu = _divisi_dibutuhkan(perintah)
+    tenggat = random.choice(
+        ["hari ini pukul 16.00 WIB",
+         "hari ini sebelum pukul 17.00 WIB",
+         "besok pagi sebelum pukul 10.00 WIB"]
+    )
+
+    # Penugasan inti: karyawan divisi yang dibutuhkan, sesuai jabatannya.
+    blok_divisi = []
+    for divisi in perlu:
+        anggota = [
+            k for k in KARYAWAN
+            if k["divisi"] == divisi and k["id"] != kar["id"]
+        ]
+        if not anggota:
+            continue
+        baris = [f" {divisi.upper()}:"]
+        for nomor, a in enumerate(anggota, 1):
+            tugas = TUGAS_PER_JABATAN.get(
+                a["jabatan"], "mengerjakan bagian sesuai keahliannya"
+            )
+            baris.append(
+                f"  {nomor}. {a['panggilan']} ({a['jabatan']}) -> {tugas}"
+                f" | tenggat {tenggat}"
+            )
+        blok_divisi.append("\n".join(baris))
+
+    # Penugasan silang: personil Keuangan/SDM/Marketing dipinjam divisi lain.
+    baris_silang = []
+    nomor = 1
+    for k_id, (tujuan, tugas) in PENUGASAN_SILANG.items():
+        a = karyawan_by_id(k_id)
+        if a is None:
+            continue
+        baris_silang.append(
+            f"  {nomor}. {a['panggilan']} ({a['jabatan']}) -> bantu {tujuan}:"
+            f" {tugas} | tenggat {tenggat}"
+        )
+        nomor += 1
+
+    # Divisi yang dilewati: tidak dibutuhkan dan tidak ada personilnya bekerja.
+    terlibat = set(perlu) | set(PRIORITAS_TUJUAN) | {"Manajemen"}
+    daftar_lewat = []
+    for d in DIVISI_URUT:
+        if d in terlibat:
+            continue
+        if d in DIVISI_PINJAMAN:
+            daftar_lewat.append(
+                f"  - {d}: dilewati, personil dipinjam divisi lain"
+            )
+        else:
+            daftar_lewat.append(
+                f"  - {d}: dilewati, tidak dibutuhkan perintah ini"
+            )
+
+    bagian_lewat = "\n".join(daftar_lewat) if daftar_lewat else "  (tidak ada)"
+    bagian_inti = "\n\n".join(blok_divisi) if blok_divisi else "  (tidak ada)"
+    return (
+        f"DISTRIBUSI TUGAS HARIAN - PT. AI SENTOSA\n"
+        f"{GARIS_SAMA}\n"
+        f"Perintah    : {perintah.strip()[:70]}\n"
+        f"Koordinator : {kar['panggilan']} ({kar['jabatan']})\n"
+        f"Tanggal     : {_tanggal_baik(0)}\n"
+        f"\n"
+        f"Analisis kebutuhan: {', '.join(perlu)}\n"
+        f"Divisi dilewati:\n"
+        f"{bagian_lewat}\n"
+        f"\n"
+        f"PENUGASAN SESUAI KEAHLIAN DAN DIVISI\n"
+        f"{GARIS_TIPIS}\n"
+        f"{bagian_inti}\n"
+        f"\n"
+        f"PENUGASAN SILANG (KEUANGAN/SDM/MARKETING)\n"
+        f"{GARIS_TIPIS}\n"
+        f"Personil Keuangan, SDM, dan Marketing dipinjam divisi lain,\n"
+        f"utamakan Desain dan Teknologi Informasi, sesuai arahan direksi.\n"
+        f"\n"
+        + "\n".join(baris_silang)
+        + f"\n\n"
+        f"Catatan: laporan progres dikumpulkan ke {kar['panggilan']}\n"
+        f"sebelum pukul 16.30 WIB. Kendala dilaporkan segera, jangan menunggu\n"
+        f"tenggat. Distribusi ini mengikuti keahlian, divisi, dan kebutuhan.\n"
+    )
+
+
 # ------------------------------------------------------------- router
 
 # Daftar (kata kunci, generator). Urutan penting: yang lebih spesifik dulu.
 KATA_KUNCI = [
+    ("bagikan tugas", gen_delegasi),
+    ("bagi tugas", gen_delegasi),
+    ("bagikan pekerjaan", gen_delegasi),
+    ("bagi pekerjaan", gen_delegasi),
+    ("pembagian tugas", gen_delegasi),
+    ("distribusikan", gen_delegasi),
+    ("distribusi tugas", gen_delegasi),
+    ("delegasikan", gen_delegasi),
+    ("delegasi tugas", gen_delegasi),
+    ("tugaskan ke karyawan", gen_delegasi),
+    ("tugaskan ke tim", gen_delegasi),
     ("laporan keuangan", gen_laporan_keuangan),
     ("perbaiki komputer", gen_tiket_it),
     ("perbaiki laptop", gen_tiket_it),
@@ -829,7 +997,7 @@ KATA_KUNCI = [
 # Tugas bawaan jika tidak ada kata kunci yang cocok
 BAWAAN_JABATAN = {
     "Direktur Utama": gen_keputusan,
-    "Sekretaris Direksi": gen_rapat,
+    "Sekretaris Direksi": gen_delegasi,
     "Manajer TI": gen_laporan_divisi,
     "Programmer Senior": gen_kode,
     "Programmer Junior": gen_kode,
@@ -858,6 +1026,7 @@ PEMBUKA_UMUM = [
 ]
 PEMBUKA_PERAN = {
     "Direktur Utama": ["Baik, mari kita eksekusi.", "Ini penting. Saya putuskan sekarang."],
+    "Sekretaris Direksi": ["Baik, saya susun pembagian tugasnya sekarang.", "Siap, saya bagi tugas ke masing-masing divisi."],
     "Petugas Keamanan": ["Siap, saya cek keliling dulu.", "Dimengerti. Saya periksa sekarang."],
     "Programmer Senior": ["Oke, saya buka editor dulu.", "Baik, saya tulis kodenya."],
     "Kepala Divisi Desain": ["Baik, tim desain saya gerakkan sekarang.", "Siap. Saya tetapkan arah visualnya."],
