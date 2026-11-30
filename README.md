@@ -30,9 +30,22 @@ rumit. Cukup klik **`start_kantor_ai.bat`** di Windows dan kantornya hidup.
   perintah, menugaskan tiap karyawan sesuai keahlian/divisinya, melewatkan
   divisi yang tidak dibutuhkan, serta meminjamkan personil Keuangan, SDM,
   dan Marketing ke divisi lain (utama Desain dan Teknologi Informasi).
+- **Keahlian pemimpin teknis Bu Sari**: keahlian Bu Sari diperluas mengacu
+  daftar kepemimpinan teknologi di GitHub (kuchin/awesome-cto,
+  charlax/engineering-management,
+  engineering-management/awesome-engineering-management): manajemen proyek
+  agile (scrum/kanban), penyusunan roadmap produk, prioritisasi backlog,
+  delegasi tugas lintas divisi, mentoring dan evaluasi kinerja, wawancara
+  rekrutmen teknis, serta komunikasi pemangku kepentingan.
 - **Proyek paralel**: satu perintah untuk SEMUA karyawan (atau satu divisi)
   sekaligus; setiap karyawan mengerjakan di thread sendiri sehingga
   benar-benar serentak, lengkap dengan penghitung proyek paralel.
+- **Kartu karyawan 3D + progres langsung**: kartu karyawan punya efek 3D
+  (miring saat kursor menyentuh, avatar melayang, keahlian muncul di
+  tooltip). Saat karyawan bekerja, kartunya menyala kuning dengan avatar
+  berdenyut, menampilkan aktivitas yang sedang dilakukan (menganalisis
+  perintah -> menyusun rencana -> mengerjakan -> memeriksa -> merapikan
+  laporan) dan **persentase progres yang naik** sampai tugas selesai.
 - **Dashboard web realtime**: daftar karyawan + status (tersedia / sedang
   bekerja / istirahat), ruang obrolan per karyawan, dan log aktivitas kantor
   yang terus bergerak.
