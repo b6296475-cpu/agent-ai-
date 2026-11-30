@@ -1,1 +1,132 @@
-# agent-ai-
+# Kantor AI - PT. AI Sentosa
+
+Program Python yang membuka **kantor virtual berisi 18 karyawan AI** di
+dashboard web. Anda berperan sebagai atasan: pilih karyawan mana pun,
+tulis perintah dalam Bahasa Indonesia (contoh: *"Rizky, perbaiki bug di
+halaman laporan"*), dan karyawan itu langsung mengerjakan serta
+melaporkan hasil kerjanya di layar.
+
+Butuh banyak orang bekerja sekaligus? Tulis satu perintah di bar
+**Kerja Paralel** dan **seluruh 18 karyawan mengerjakannya serentak** -
+setiap karyawan berjalan di thread sendiri, satu perintah untuk satu divisi
+juga bisa lewat dropdown pilihan divisi.
+
+Dibuat dengan Python murni + Flask, tanpa database, tanpa konfigurasi
+rumit. Cukup klik **`start_kantor_ai.bat`** di Windows dan kantornya hidup.
+
+## Fitur
+
+- **18 karyawan AI** dalam 7 divisi (Manajemen, TI, **Desain**, Keuangan,
+  SDM, Marketing, Keamanan), masing-masing punya jabatan, kepribadian,
+  dan keahlian sendiri. Divisi Desain diisi Bu Gita (Kepala Divisi),
+  Fajar (Desainer Grafis), Raka (UI/UX), Melati (Ilustrator), dan
+  Danu (Editor Video & Motion).
+- **Asisten interaktif**: kirim perintah bebas ke karyawan pilihan Anda.
+  Perintah dipahami lewat kata kunci Bahasa Indonesia (rapat, bug, logo,
+  anggaran, absensi, kampanye, komputer rusak, wifi, CCTV, wireframe,
+  ilustrasi, video, branding, dan banyak lagi).
+- **Proyek paralel**: satu perintah untuk SEMUA karyawan (atau satu divisi)
+  sekaligus; setiap karyawan mengerjakan di thread sendiri sehingga
+  benar-benar serentak, lengkap dengan penghitung proyek paralel.
+- **Dashboard web realtime**: daftar karyawan + status (tersedia / sedang
+  bekerja / istirahat), ruang obrolan per karyawan, dan log aktivitas kantor
+  yang terus bergerak.
+- **Mesin AI hibrida**:
+  - Tanpa API key -> **Simulasi Lokal** (template pekerjaan, langsung jalan,
+    tanpa internet).
+  - Ada API key di `.env` -> otomatis pakai **API LLM kompatibel OpenAI**;
+    bila API gagal, kantor tetap berjalan dengan mundur ke simulasi lokal.
+- **Pengelolaan tim sederhana**: kirim karyawan istirahat, panggil kembali,
+  dan pantau statistik tugas selesai.
+
+## Cara Menjalankan
+
+### Windows (paling mudah)
+
+1. Pasang Python 3.9+ dari [python.org](https://www.python.org/downloads/)
+   dan centang **Add Python to PATH** saat instalasi.
+2. Klik dua kali **`start_kantor_ai.bat`**.
+3. Browser akan membuka dashboard otomatis di
+   [http://127.0.0.1:5000](http://127.0.0.1:5000).
+
+File `.bat` otomatis membuat virtual environment, memasang dependensi,
+lalu menjalankan server. Lain kali cukup klik dua kali lagi.
+
+### Linux / Mac
+
+```bash
+bash jalankan.sh
+```
+
+### Manual (semua sistem)
+
+```bash
+python -m venv .venv
+.venv/Scripts/activate        # Windows  (di Linux/Mac: source .venv/bin/activate)
+pip install -r requirements.txt
+python main.py
+```
+
+## Mengaktifkan Mesin AI Sungguhan (opsional)
+
+1. Salin `.env.example` menjadi `.env`.
+2. Isi `KANTOR_AI_API_KEY` dengan API key Anda (bisa OpenAI atau penyedia
+   apa pun yang kompatibel OpenAI).
+3. Sesuaikan `KANTOR_AI_API_BASE` dan `KANTOR_AI_MODEL` bila perlu.
+4. Jalankan ulang program. Label mesin di pojok kanan atas dashboard akan
+   berubah dari "Simulasi Lokal" menjadi nama API/model.
+
+Tanpa `.env`, program tetap berjalan penuh dengan simulasi lokal.
+
+## Contoh Perintah
+
+| Pilih karyawan | Contoh perintah |
+| --- | --- |
+| Pak Budi (Direktur) | "tentukan strategi kuartal depan" |
+| Bu Sari (Sekretaris) | "jadwalkan rapat evaluasi mingguan" |
+| Rizky (Programmer) | "buat kode fungsi hitung diskon" |
+| Dewi (Programmer) | "perbaiki bug di laporan bulanan" |
+| Fajar (Desainer) | "desain logo untuk produk baru" |
+| Bu Gita (Kepala Desain) | "susun panduan merek kantor" |
+| Raka (UI/UX) | "desain wireframe halaman checkout" |
+| Melati (Ilustrator) | "buat ilustrasi maskot kantor" |
+| Danu (Editor Video) | "edit video profil kantor 60 detik" |
+| Bu Lina (Keuangan) | "buat laporan keuangan hari ini" |
+| Tono (Keuangan) | "buat faktur untuk klien baru" |
+| Bu Maya (HRD) | "rekrut kandidat programmer junior" |
+| Agus (HRD) | "laporkan absensi hari ini" |
+| Bu Rina (Marketing) | "susun kampanye instagram bulan depan" |
+| Sinta (Marketing) | "buat konten caption produk" |
+| Joko (IT Support) | "wifi di lantai satu lambat" |
+| Pak Udan (Keamanan) | "lapor hasil patroli malam" |
+
+## Struktur Project
+
+```
+kantor-ai/
+  main.py                  titik masuk program (server + buka browser)
+  start_kantor_ai.bat      launcher Windows (klik dua kali untuk mulai)
+  jalankan.sh              launcher Linux/Mac
+  requirements.txt         dependensi (hanya Flask)
+  .env.example             contoh konfigurasi API
+  kantor/
+    data_karyawan.py       data 18 karyawan AI + kepribadian
+    pelaksana.py           generator hasil kerja (simulasi lokal)
+    mesin_ai.py            mesin hibrida: lokal / API LLM + fallback
+    server.py              server Flask + API dashboard
+  templates/
+    dashboard.html         halaman dashboard
+  static/
+    style.css              tampilan dashboard
+    app.js                 logika realtime (polling status, kirim perintah)
+```
+
+## API Internal (untuk pengembangan lanjutan)
+
+| Rute | Metode | Fungsi |
+| --- | --- | --- |
+| `/` | GET | halaman dashboard |
+| `/api/status` | GET | kondisi kantor (karyawan, log, statistik, mesin) |
+| `/api/perintah` | POST | beri perintah `{ "karyawan_id": "...", "teks": "..." }` |
+| `/api/proyek-paralel` | POST | satu perintah untuk banyak karyawan paralel: `{ "teks": "...", "divisi": "Desain" }` (divisi opsional) |
+| `/api/karyawan/<id>/status` | POST | `{ "aksi": "istirahat" }` atau `{ "aksi": "kembali" }` |

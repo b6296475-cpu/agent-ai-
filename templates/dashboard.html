@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PT. AI Sentosa - Kantor AI</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="kepala">
+    <div class="merek">
+      <div class="logo">AI</div>
+      <div>
+        <h1>PT. AI Sentosa</h1>
+        <p>Kantor Pintar Berbasis Karyawan AI</p>
+      </div>
+    </div>
+    <div class="info-kepala">
+      <span class="jam" id="jam">--:--:--</span>
+      <span class="chip" id="chip-mesin" title="Mesin AI yang dipakai karyawan">Mesin: memuat...</span>
+      <span class="chip chip-hijau" id="chip-server">Server aktif</span>
+    </div>
+  </header>
+
+  <main class="isi">
+    <!-- Kolom kiri: daftar karyawan -->
+    <aside class="panel panel-karyawan">
+      <h2>Daftar Karyawan</h2>
+      <p class="petunjuk">Klik karyawan untuk memberi perintah.</p>
+      <div id="daftar-karyawan" class="daftar-karyawan"></div>
+    </aside>
+
+    <!-- Kolom tengah: ruang obrolan / perintah -->
+    <section class="panel panel-obrolan">
+      <div id="kepala-obrolan" class="kepala-obrolan"></div>
+      <div id="obrolan" class="obrolan">
+        <div class="kosong-obrolan">
+          <p class="judul-kosong">Selamat datang di PT. AI Sentosa</p>
+          <p>Pilih karyawan di panel kiri, lalu tulis perintah kerja.</p>
+          <p class="contoh">Contoh: "buat laporan keuangan hari ini" atau
+             "jadwalkan rapat evaluasi mingguan"</p>
+        </div>
+      </div>
+      <div id="area-perintah" class="area-perintah" style="display:none">
+        <input id="input-perintah" type="text" maxlength="300"
+               placeholder="Tulis perintah untuk karyawan ini..." autocomplete="off">
+        <button id="tombol-kirim">Kirim</button>
+      </div>
+      <div class="bar-paralel">
+        <div class="judul-paralel">Kerja Paralel - satu perintah untuk semua karyawan sekaligus</div>
+        <div class="baris-paralel">
+          <select id="pilih-divisi" title="Batasi ke satu divisi. Kosongkan untuk semua divisi.">
+            <option value="">Semua Divisi</option>
+          </select>
+          <input id="input-paralel" type="text" maxlength="300"
+                 placeholder="Contoh: siapkan peluncuran produk baru minggu depan" autocomplete="off">
+          <button id="tombol-paralel">Proyek Paralel</button>
+        </div>
+      </div>
+      <div id="baris-pesan" class="baris-pesan"></div>
+    </section>
+
+    <!-- Kolom kanan: log aktivitas + statistik -->
+    <aside class="panel panel-log">
+      <h2>Log Aktivitas Kantor</h2>
+      <ul id="log" class="log"></ul>
+      <div id="statistik" class="statistik"></div>
+    </aside>
+  </main>
+
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
