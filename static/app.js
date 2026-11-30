@@ -285,7 +285,7 @@ function renderObrolan() {
 function contohPerintah(jabatan) {
   const contoh = {
     "Direktur Utama": '"tentukan strategi kuartal depan"',
-    "Sekretaris Direksi": '"jadwalkan rapat evaluasi mingguan"',
+    "Sekretaris Direksi": '"bagikan tugas hari ini sesuai keahlian dan kebutuhan"',
     "Manajer TI": '"laporkan progres divisi TI"',
     "Programmer Senior": '"buat kode fungsi hitung diskon"',
     "Programmer Junior": '"perbaiki bug di laporan bulanan"',
