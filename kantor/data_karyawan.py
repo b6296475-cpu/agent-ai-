@@ -42,7 +42,23 @@ KARYAWAN = [
         "divisi": "Manajemen",
         "nip": "NIP-2024-002",
         "kepribadian": "rapi, sangat tertib waktu, selalu membawa catatan ke mana-mana",
-        "keahlian": ["penjadwalan rapat", "notulen", "administrasi surat", "manajemen agenda"],
+        "keahlian": [
+            "penjadwalan rapat",
+            "notulen",
+            "administrasi surat",
+            "manajemen agenda",
+            # Keahlian pemimpin perusahaan programer (mengacu daftar
+            # kepemimpinan teknologi di GitHub: kuchin/awesome-cto,
+            # charlax/engineering-management,
+            # engineering-management/awesome-engineering-management).
+            "manajemen proyek agile (scrum/kanban)",
+            "penyusunan roadmap produk",
+            "prioritisasi backlog",
+            "delegasi tugas lintas divisi",
+            "mentoring dan evaluasi kinerja",
+            "wawancara rekrutmen teknis",
+            "komunikasi pemangku kepentingan",
+        ],
     },
     {
         "id": "andi",

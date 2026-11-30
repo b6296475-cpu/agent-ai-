@@ -90,7 +90,7 @@ body {
 
 /* ---------- daftar karyawan ---------- */
 .panel-karyawan { overflow-y: auto; }
-.daftar-karyawan { padding: 4px 10px 12px; }
+.daftar-karyawan { padding: 4px 10px 12px; perspective: 900px; }
 .grup-divisi { margin-bottom: 6px; }
 .nama-divisi {
   font-size: 11px;
@@ -113,8 +113,15 @@ body {
   cursor: pointer;
   text-align: left;
   font-family: inherit;
+  transform-style: preserve-3d;
+  transition: transform 0.22s ease, background 0.2s, border-color 0.2s,
+    box-shadow 0.22s ease;
 }
-.kartu-karyawan:hover { background: var(--panel-2); }
+.kartu-karyawan:hover {
+  background: var(--panel-2);
+  transform: rotateX(7deg) rotateY(-7deg) translateZ(6px);
+  box-shadow: -12px 16px 26px rgba(2, 6, 23, 0.55);
+}
 .kartu-karyawan.terpilih {
   background: var(--panel-2);
   border-color: var(--aksen);
@@ -127,6 +134,12 @@ body {
   font-weight: 700; font-size: 14px; color: #0b1220;
   background: #94a3b8;
 }
+.kartu-karyawan .avatar {
+  transform: translateZ(16px);
+  transition: transform 0.22s ease;
+  box-shadow: 0 6px 14px rgba(2, 6, 23, 0.5);
+}
+.kartu-karyawan .badan-status { transform: translateZ(10px); }
 .info-karyawan { flex: 1 1 auto; min-width: 0; }
 .info-karyawan .nama { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .info-karyawan .jabatan { font-size: 11px; color: var(--teks-redup); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -140,6 +153,61 @@ body {
 .status-sibuk    { background: rgba(245,158,11,.15); color: var(--kuning); }
 .status-rapat    { background: rgba(59,130,246,.15); color: var(--biru); }
 .status-istirahat{ background: rgba(107,114,128,.2); color: var(--abu); }
+
+/* ---------- kartu karyawan sibuk + progres langsung ---------- */
+.kartu-karyawan.sibuk {
+  background: linear-gradient(
+    135deg,
+    rgba(245, 158, 11, 0.14),
+    rgba(245, 158, 11, 0.03)
+  );
+  border-color: rgba(245, 158, 11, 0.45);
+}
+.kartu-karyawan.sibuk .avatar { animation: denyut-kerja 1.6s ease-in-out infinite; }
+@keyframes denyut-kerja {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.55); }
+  50%      { box-shadow: 0 0 0 8px rgba(245, 158, 11, 0); }
+}
+.kerja-langsung { margin-top: 6px; min-width: 0; }
+.aktivitas {
+  font-size: 10px;
+  font-style: italic;
+  color: var(--kuning);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-bottom: 4px;
+}
+.baris-progres { display: flex; align-items: center; gap: 6px; }
+.progres {
+  flex: 1 1 auto;
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.18);
+  overflow: hidden;
+}
+.progres-isi {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #f59e0b, #fbbf24);
+  transition: width 0.5s ease;
+}
+.angka-progres {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--kuning);
+  min-width: 32px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.sub-progres { color: var(--kuning) !important; font-weight: 600; }
+
+@media (prefers-reduced-motion: reduce) {
+  .kartu-karyawan,
+  .kartu-karyawan .avatar,
+  .progres-isi { transition: none; animation: none !important; }
+  .kartu-karyawan:hover { transform: none; }
+}
 
 /* ---------- obrolan ---------- */
 .panel-obrolan { min-width: 0; }
