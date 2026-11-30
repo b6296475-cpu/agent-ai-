@@ -25,6 +25,11 @@ rumit. Cukup klik **`start_kantor_ai.bat`** di Windows dan kantornya hidup.
   Perintah dipahami lewat kata kunci Bahasa Indonesia (rapat, bug, logo,
   anggaran, absensi, kampanye, komputer rusak, wifi, CCTV, wireframe,
   ilustrasi, video, branding, dan banyak lagi).
+- **Distribusi tugas otomatis oleh Bu Sari**: minta Bu Sari membagikan
+  tugas (contoh: *"bagikan tugas hari ini"*) dan ia menganalisis kebutuhan
+  perintah, menugaskan tiap karyawan sesuai keahlian/divisinya, melewatkan
+  divisi yang tidak dibutuhkan, serta meminjamkan personil Keuangan, SDM,
+  dan Marketing ke divisi lain (utama Desain dan Teknologi Informasi).
 - **Proyek paralel**: satu perintah untuk SEMUA karyawan (atau satu divisi)
   sekaligus; setiap karyawan mengerjakan di thread sendiri sehingga
   benar-benar serentak, lengkap dengan penghitung proyek paralel.
@@ -83,7 +88,7 @@ Tanpa `.env`, program tetap berjalan penuh dengan simulasi lokal.
 | Pilih karyawan | Contoh perintah |
 | --- | --- |
 | Pak Budi (Direktur) | "tentukan strategi kuartal depan" |
-| Bu Sari (Sekretaris) | "jadwalkan rapat evaluasi mingguan" |
+| Bu Sari (Sekretaris) | "bagikan tugas hari ini sesuai keahlian dan kebutuhan" |
 | Rizky (Programmer) | "buat kode fungsi hitung diskon" |
 | Dewi (Programmer) | "perbaiki bug di laporan bulanan" |
 | Fajar (Desainer) | "desain logo untuk produk baru" |
