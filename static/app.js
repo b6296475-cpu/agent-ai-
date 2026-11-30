@@ -1,5 +1,5 @@
 // Logika dashboard Kantor AI - PT. AI Sentosa
-// Semua data diperbarui lewat polling /api/status setiap 2,5 detik.
+// Semua data diperbarui lewat polling /api/status adaptif (1-2,5 detik).
 
 "use strict";
 
@@ -52,6 +52,14 @@ function cariTerpilih() {
 
 // ------------------------------------------------ pengambilan data
 
+let timerStatus = null;
+
+function jadwalkanStatus() {
+  if (timerStatus) clearTimeout(timerStatus);
+  const adaSibuk = data && data.karyawan.some((kar) => kar.status === "sibuk");
+  timerStatus = setTimeout(muatStatus, adaSibuk ? 1000 : 2500);
+}
+
 async function muatStatus() {
   try {
     const balasan = await fetch("/api/status");
@@ -62,6 +70,7 @@ async function muatStatus() {
   } catch (galat) {
     document.getElementById("chip-server").textContent = "Server terputus";
   }
+  jadwalkanStatus();
 }
 
 function isiPilihanDivisi() {
@@ -189,12 +198,27 @@ function renderKaryawan() {
     html += `<div class="grup-divisi"><div class="nama-divisi">${divisi}</div>`;
     for (const kar of kelompok[divisi]) {
       const aktif = kar.id === terpilih ? " terpilih" : "";
+      const sibuk = kar.status === "sibuk";
+      const keahlian = escapeHtml("Keahlian: " + (kar.keahlian || []).join(", "));
+      const blokProgres = sibuk
+        ? `
+            <div class="kerja-langsung">
+              <div class="aktivitas">${escapeHtml(kar.aktivitas || "sedang bekerja")}</div>
+              <div class="baris-progres">
+                <div class="progres">
+                  <div class="progres-isi" style="width:${kar.progres || 0}%"></div>
+                </div>
+                <span class="angka-progres">${kar.progres || 0}%</span>
+              </div>
+            </div>`
+        : "";
       html += `
-        <button class="kartu-karyawan${aktif}" data-id="${kar.id}">
+        <button class="kartu-karyawan${aktif}${sibuk ? " sibuk" : ""}" data-id="${kar.id}" title="${keahlian}">
           <div class="avatar" style="background:${warnaAvatar(kar.nama)}">${inisial(kar.nama)}</div>
           <div class="info-karyawan">
             <div class="nama">${kar.panggilan}</div>
             <div class="jabatan">${kar.jabatan}</div>
+            ${blokProgres}
           </div>
           <span class="badan-status status-${kar.status}">${LABEL_STATUS[kar.status] || kar.status}</span>
         </button>`;
@@ -233,6 +257,9 @@ function renderKepalaObrolan() {
         <div class="nama">${kar.nama} <span class="badan-status status-${kar.status}">${LABEL_STATUS[kar.status] || kar.status}</span></div>
         <div class="sub">${kar.jabatan} - ${kar.divisi} - ${kar.nip}</div>
         ${kar.tugas_saat_ini ? `<div class="sub">${kar.tugas_saat_ini}</div>` : ""}
+        ${kar.status === "sibuk"
+          ? `<div class="sub sub-progres">Progres ${kar.progres || 0}% - ${kar.aktivitas || "sedang bekerja"}</div>`
+          : ""}
       </div>
     </div>
     <div class="aksi-status">${tombol}</div>`;
@@ -348,7 +375,6 @@ $inputParalel.addEventListener("keydown", (kejadian) => {
   if (kejadian.key === "Enter") kirimParalel();
 });
 
-setInterval(muatStatus, 2500);
 muatStatus();
 
 setInterval(() => {

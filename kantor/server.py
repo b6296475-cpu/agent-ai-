@@ -38,6 +38,25 @@ PENGHITUNG_TUGAS = itertools.count(1)
 BATAS_LOG = 200
 BATAS_RIWAYAT = 40
 
+# Durasi tiap tugas (detik) supaya progres terlihat bergerak di dashboard.
+DURASI_TUGAS_MIN = 6.0
+DURASI_TUGAS_MAX = 10.0
+
+# Fase aktivitas karyawan saat mengerjakan tugas, sesuai persentase progres.
+FASE_KERJA = [
+    "menganalisis perintah",
+    "menyusun rencana kerja",
+    "mengerjakan bagian inti",
+    "memeriksa hasil",
+    "merapikan laporan",
+]
+
+
+def _fase_dari_progres(progres):
+    """Nama aktivitas sesuai persentase progres (0-100)."""
+    indeks = min(len(FASE_KERJA) - 1, int(progres // 20))
+    return FASE_KERJA[indeks]
+
 # Kondisi kantor (semua akses diamankan dengan KUNCI)
 KEADAAN = {
     kar["id"]: {
@@ -48,9 +67,12 @@ KEADAAN = {
         "divisi": kar["divisi"],
         "nip": kar["nip"],
         "keahlian": kar["keahlian"],
+        "kepribadian": kar["kepribadian"],
         "status": "tersedia",
         "riwayat": [],
         "tugas_saat_ini": "",
+        "tugas_mulai": 0.0,
+        "tugas_durasi": 0.0,
     }
     for kar in KARYAWAN
 }
@@ -72,7 +94,13 @@ def catat_log(teks):
 def _proses_perintah(kar_id, perintah):
     """Dijalankan di thread: kerjakan tugas, lalu laporkan hasil."""
     kar = KEADAAN[kar_id]
-    time.sleep(random.uniform(0.8, 1.8))  # jeda "sedang bekerja"
+    with KUNCI:
+        durasi = kar["tugas_durasi"] or random.uniform(
+            DURASI_TUGAS_MIN, DURASI_TUGAS_MAX
+        )
+    # Jeda "sedang bekerja": progres dihitung /api/status dari tugas_mulai
+    # dan tugas_durasi sehingga persentasenya bergerak mulus di dashboard.
+    time.sleep(durasi)
     hasil = mesin_ai.buat_hasil(kar, perintah)
     waktu = datetime.now().strftime("%H:%M:%S")
     with KUNCI:
@@ -90,6 +118,8 @@ def _proses_perintah(kar_id, perintah):
             del kar["riwayat"][:-BATAS_RIWAYAT]
         kar["status"] = "tersedia"
         kar["tugas_saat_ini"] = ""
+        kar["tugas_mulai"] = 0.0
+        kar["tugas_durasi"] = 0.0
         STATISTIK["tugas_selesai"] += 1
         STATISTIK["tugas_berjalan"] = max(0, STATISTIK["tugas_berjalan"] - 1)
         catat_log(f"{kar['panggilan']} menyelesaikan tugas ({hasil['mesin']})")
@@ -130,6 +160,13 @@ def api_status():
         karyawan = []
         for kar_id in KEADAAN:
             kar = KEADAAN[kar_id]
+            if kar["status"] == "sibuk" and kar["tugas_durasi"] > 0:
+                berlalu = time.time() - kar["tugas_mulai"]
+                progres = min(100, int(berlalu / kar["tugas_durasi"] * 100))
+                aktivitas = _fase_dari_progres(progres)
+            else:
+                progres = 0
+                aktivitas = ""
             karyawan.append(
                 {
                     "id": kar["id"],
@@ -141,6 +178,8 @@ def api_status():
                     "keahlian": kar["keahlian"],
                     "status": kar["status"],
                     "tugas_saat_ini": kar["tugas_saat_ini"],
+                    "progres": progres,
+                    "aktivitas": aktivitas,
                     "riwayat": list(kar["riwayat"]),
                 }
             )
@@ -190,6 +229,8 @@ def api_perintah():
         ringkas = teks if len(teks) <= 48 else teks[:45] + "..."
         kar["status"] = "sibuk"
         kar["tugas_saat_ini"] = f"Tugas #{nomor}: {ringkas}"
+        kar["tugas_mulai"] = time.time()
+        kar["tugas_durasi"] = random.uniform(DURASI_TUGAS_MIN, DURASI_TUGAS_MAX)
         kar["riwayat"].append(
             {
                 "waktu": datetime.now().strftime("%H:%M:%S"),
@@ -245,6 +286,10 @@ def api_proyek_paralel():
                 catat_log(f"{kar['panggilan']} kembali bekerja karena proyek paralel.")
             kar["status"] = "sibuk"
             kar["tugas_saat_ini"] = f"Paralel #{nomor}: {ringkas}"
+            kar["tugas_mulai"] = time.time()
+            kar["tugas_durasi"] = random.uniform(
+                DURASI_TUGAS_MIN, DURASI_TUGAS_MAX
+            )
             kar["riwayat"].append(
                 {
                     "waktu": waktu,
