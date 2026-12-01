@@ -84,7 +84,7 @@ _PROMPT_SISTEM = (
 )
 
 
-def _panggil_llm(kar, perintah):
+def _panggil_llm(kar, perintah, revisi_ke=0):
     """Panggil API chat/completions kompatibel OpenAI. Melempar Exception jika gagal."""
     url = API_BASE + "/chat/completions"
     sistem = _PROMPT_SISTEM.format(
@@ -93,6 +93,14 @@ def _panggil_llm(kar, perintah):
         kepribadian=kar["kepribadian"],
         keahlian=", ".join(kar["keahlian"]),
     )
+    if revisi_ke > 0:
+        perintah = (
+            f"{perintah}\n\n"
+            f"(Ini PERBAIKAN/REVISI v{revisi_ke} dari hasil kerjamu sebelumnya. "
+            "Beri versi yang lebih baik: perluas rincian, perbaiki kelemahan versi "
+            "terdahulu, mulai dengan bagian singkat 'CATATAN PERBAIKAN' berisi apa "
+            "yang ditingkatkan, dan tetap ikuti aturan balasan.)"
+        )
     muatan = {
         "model": MODEL,
         "messages": [
@@ -121,37 +129,59 @@ def _panggil_llm(kar, perintah):
 
 # --------------------------------------------------------------- pintu utama
 
-def buat_hasil(kar, perintah):
+def buat_hasil(kar, perintah, revisi_ke=0, skor_lama=None):
     """Proses perintah menjadi balasan karyawan.
+
+    revisi_ke > 0 berarti karyawan sedang memperbaiki hasil kerja sebelumnya.
 
     Mengembalikan dict:
         mesin   : label mesin yang dipakai
         pembuka : kalimat pembuka (bisa kosong pada mode API)
-        hasil   : teks hasil kerja multi-baris
+        hasil   : teks hasil kerja multi-baris (sudah berisi blok penjaminan
+                  mutu pada mode simulasi lokal)
         penutup : kalimat penutup (bisa kosong pada mode API)
+        skor    : skor mutu hasil kerja (0-100)
+        revisi  : versi perbaikan (0 = hasil pertama)
     """
     perintah = (perintah or "").strip()
     if API_KEY:
         try:
-            teks = _panggil_llm(kar, perintah)
-            return {"mesin": f"API LLM ({MODEL})", "pembuka": "", "hasil": teks, "penutup": ""}
+            teks = _panggil_llm(kar, perintah, revisi_ke)
+            # Mode API tidak menghitung skor lokal; pakai estimasi per revisi.
+            skor = min(98, 88 + 3 * min(revisi_ke, 3) + random.randint(0, 3))
+            return {
+                "mesin": f"API LLM ({MODEL})",
+                "pembuka": "",
+                "hasil": teks,
+                "penutup": "",
+                "skor": skor,
+                "revisi": revisi_ke,
+            }
         except (urllib.error.URLError, urllib.error.HTTPError, TimeoutError,
                 ValueError, KeyError, OSError) as galat:
-            pembuka, hasil, penutup = pelaksana.buat_hasil_lokal(kar, perintah)
+            pembuka, hasil, penutup, skor = pelaksana.buat_hasil_lokal(
+                kar, perintah, revisi_ke, skor_lama
+            )
             hasil = hasil + f"\n\n(catatan: API gagal dipakai - {type(galat).__name__}; hasil ini dari simulasi lokal)"
             return {
                 "mesin": "Simulasi Lokal (API gagal)",
                 "pembuka": pembuka,
                 "hasil": hasil,
                 "penutup": penutup,
+                "skor": skor,
+                "revisi": revisi_ke,
             }
     # Mode simulasi lokal
-    pembuka, hasil, penutup = pelaksana.buat_hasil_lokal(kar, perintah)
+    pembuka, hasil, penutup, skor = pelaksana.buat_hasil_lokal(
+        kar, perintah, revisi_ke, skor_lama
+    )
     return {
         "mesin": "Simulasi Lokal",
         "pembuka": pembuka,
         "hasil": hasil,
         "penutup": penutup,
+        "skor": skor,
+        "revisi": revisi_ke,
     }
 
 
