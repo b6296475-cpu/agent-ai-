@@ -4,6 +4,7 @@ Menyediakan:
   GET  /                        -> halaman dashboard
   GET  /api/status              -> kondisi kantor realtime (karyawan, log, statistik)
   POST /api/perintah            -> beri perintah kepada satu karyawan
+  POST /api/perbaiki            -> minta karyawan MEMPERBAIKI hasil kerja terakhirnya
   POST /api/proyek-paralel      -> beri satu perintah ke BANYAK karyawan sekaligus;
                                    setiap karyawan dikerjakan di thread sendiri
                                    sehingga semua bekerja secara paralel
@@ -73,11 +74,22 @@ KEADAAN = {
         "tugas_saat_ini": "",
         "tugas_mulai": 0.0,
         "tugas_durasi": 0.0,
+        # Pelacakan perbaikan hasil kerja: perintah asli, jumlah revisi,
+        # dan skor mutu terakhir (dipakai endpoint /api/perbaiki).
+        "tugas_asli": "",
+        "revisi_ke": 0,
+        "skor_mutu": 0,
     }
     for kar in KARYAWAN
 }
 LOG_AKTIVITAS = []
-STATISTIK = {"tugas_selesai": 0, "tugas_berjalan": 0, "proyek_paralel": 0}
+STATISTIK = {
+    "tugas_selesai": 0,
+    "tugas_berjalan": 0,
+    "proyek_paralel": 0,
+    "perbaikan": 0,
+}
+BATAS_REVISI = 3  # maksimal perbaikan per hasil kerja
 
 
 def catat_log(teks):
@@ -91,8 +103,8 @@ def catat_log(teks):
 
 # --------------------------------------------------------- latar belakang
 
-def _proses_perintah(kar_id, perintah):
-    """Dijalankan di thread: kerjakan tugas, lalu laporkan hasil."""
+def _proses_perintah(kar_id, perintah, revisi_ke=0, skor_lama=None):
+    """Dijalankan di thread: kerjakan tugas (atau perbaikan hasil), lalu laporkan."""
     kar = KEADAAN[kar_id]
     with KUNCI:
         durasi = kar["tugas_durasi"] or random.uniform(
@@ -101,7 +113,9 @@ def _proses_perintah(kar_id, perintah):
     # Jeda "sedang bekerja": progres dihitung /api/status dari tugas_mulai
     # dan tugas_durasi sehingga persentasenya bergerak mulus di dashboard.
     time.sleep(durasi)
-    hasil = mesin_ai.buat_hasil(kar, perintah)
+    hasil = mesin_ai.buat_hasil(
+        kar, perintah, revisi_ke=revisi_ke, skor_lama=skor_lama
+    )
     waktu = datetime.now().strftime("%H:%M:%S")
     with KUNCI:
         kar["riwayat"].append(
@@ -112,6 +126,8 @@ def _proses_perintah(kar_id, perintah):
                 "hasil": hasil["hasil"],
                 "penutup": hasil["penutup"],
                 "mesin": hasil["mesin"],
+                "skor": hasil.get("skor", 0),
+                "revisi": hasil.get("revisi", 0),
             }
         )
         if len(kar["riwayat"]) > BATAS_RIWAYAT:
@@ -120,9 +136,20 @@ def _proses_perintah(kar_id, perintah):
         kar["tugas_saat_ini"] = ""
         kar["tugas_mulai"] = 0.0
         kar["tugas_durasi"] = 0.0
+        kar["skor_mutu"] = hasil.get("skor", 0)
         STATISTIK["tugas_selesai"] += 1
         STATISTIK["tugas_berjalan"] = max(0, STATISTIK["tugas_berjalan"] - 1)
-        catat_log(f"{kar['panggilan']} menyelesaikan tugas ({hasil['mesin']})")
+        if revisi_ke > 0:
+            STATISTIK["perbaikan"] += 1
+            catat_log(
+                f"{kar['panggilan']} menyelesaikan perbaikan hasil (revisi v"
+                f"{revisi_ke}, skor mutu {hasil.get('skor', 0)}/100)"
+            )
+        else:
+            catat_log(
+                f"{kar['panggilan']} menyelesaikan tugas (skor mutu "
+                f"{hasil.get('skor', 0)}/100)"
+            )
 
 
 def _pekerja_santai():
@@ -180,6 +207,8 @@ def api_status():
                     "tugas_saat_ini": kar["tugas_saat_ini"],
                     "progres": progres,
                     "aktivitas": aktivitas,
+                    "skor_mutu": kar["skor_mutu"],
+                    "revisi_ke": kar["revisi_ke"],
                     "riwayat": list(kar["riwayat"]),
                 }
             )
@@ -231,6 +260,8 @@ def api_perintah():
         kar["tugas_saat_ini"] = f"Tugas #{nomor}: {ringkas}"
         kar["tugas_mulai"] = time.time()
         kar["tugas_durasi"] = random.uniform(DURASI_TUGAS_MIN, DURASI_TUGAS_MAX)
+        kar["tugas_asli"] = teks
+        kar["revisi_ke"] = 0
         kar["riwayat"].append(
             {
                 "waktu": datetime.now().strftime("%H:%M:%S"),
@@ -247,6 +278,91 @@ def api_perintah():
         target=_proses_perintah, args=(kar_id, teks), daemon=True
     ).start()
     return jsonify({"ok": True, "tugas": nomor})
+
+
+@app.route("/api/perbaiki", methods=["POST"])
+def api_perbaiki():
+    """Minta karyawan MEMPERBAIKI hasil kerja terakhirnya (revisi).
+
+    Body JSON:
+        karyawan_id : id karyawan yang hasil kerjanya mau diperbaiki
+
+    Karyawan mengerjakan ulang perintah terakhirnya dalam mode perbaikan:
+    hasil baru berisi catatan perbaikan (skor lama -> baru, daftar yang
+    ditingkatkan), tinjauan risiko & tindak lanjut, dan skor mutu lebih tinggi.
+    """
+    isi = request.get_json(silent=True) or {}
+    kar_id = isi.get("karyawan_id", "")
+    if kar_id not in KEADAAN:
+        return jsonify({"ok": False, "pesan": "Karyawan tidak ditemukan."}), 400
+
+    with KUNCI:
+        kar = KEADAAN[kar_id]
+        if kar["status"] == "sibuk":
+            return (
+                jsonify(
+                    {
+                        "ok": False,
+                        "pesan": f"{kar['panggilan']} sedang bekerja, tunggu tugasnya selesai.",
+                    }
+                ),
+                409,
+            )
+        if not kar["tugas_asli"]:
+            return (
+                jsonify(
+                    {
+                        "ok": False,
+                        "pesan": f"{kar['panggilan']} belum punya hasil kerja yang bisa diperbaiki.",
+                    }
+                ),
+                400,
+            )
+        if kar["revisi_ke"] >= BATAS_REVISI:
+            return (
+                jsonify(
+                    {
+                        "ok": False,
+                        "pesan": f"Hasil ini sudah diperbaiki {kar['revisi_ke']} kali. "
+                        f"Beri tugas baru agar hasilnya benar-benar berubah.",
+                    }
+                ),
+                400,
+            )
+        if kar["status"] in ("istirahat", "rapat"):
+            catat_log(f"{kar['panggilan']} kembali bekerja untuk memperbaiki hasil.")
+
+        kar["revisi_ke"] += 1
+        revisi = kar["revisi_ke"]
+        nomor = next(PENGHITUNG_TUGAS)
+        asli = kar["tugas_asli"]
+        ringkas = asli if len(asli) <= 48 else asli[:45] + "..."
+        kar["status"] = "sibuk"
+        kar["tugas_saat_ini"] = f"Perbaikan v{revisi}: {ringkas}"
+        kar["tugas_mulai"] = time.time()
+        kar["tugas_durasi"] = random.uniform(DURASI_TUGAS_MIN, DURASI_TUGAS_MAX)
+        kar["riwayat"].append(
+            {
+                "waktu": datetime.now().strftime("%H:%M:%S"),
+                "peran": "anda",
+                "teks": f"[Perbaikan v{revisi}] Mohon perbaiki hasil kerja di atas "
+                "agar lebih lengkap, akurat, dan rapi.",
+            }
+        )
+        if len(kar["riwayat"]) > BATAS_RIWAYAT:
+            del kar["riwayat"][:-BATAS_RIWAYAT]
+        STATISTIK["tugas_berjalan"] += 1
+        skor_lama = kar["skor_mutu"]
+        catat_log(
+            f"{kar['panggilan']} menerima permintaan Perbaikan v{revisi}: {ringkas}"
+        )
+
+    threading.Thread(
+        target=_proses_perintah,
+        args=(kar_id, asli, revisi, skor_lama),
+        daemon=True,
+    ).start()
+    return jsonify({"ok": True, "tugas": nomor, "revisi": revisi})
 
 
 @app.route("/api/proyek-paralel", methods=["POST"])
