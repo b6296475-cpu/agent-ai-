@@ -16,6 +16,10 @@
       </div>
     </div>
     <div class="info-kepala">
+      <div class="pilih-tampilan">
+        <button id="tab-dashboard" class="tab-tampilan aktif">Dashboard</button>
+        <button id="tab-3d" class="tab-tampilan">Kantor 3D</button>
+      </div>
       <span class="jam" id="jam">--:--:--</span>
       <span class="chip" id="chip-mesin" title="Mesin AI yang dipakai karyawan">Mesin: memuat...</span>
       <span class="chip chip-hijau" id="chip-server">Server aktif</span>
@@ -26,7 +30,7 @@
     <!-- Kolom kiri: daftar karyawan -->
     <aside class="panel panel-karyawan">
       <h2>Daftar Karyawan</h2>
-      <p class="petunjuk">Klik karyawan untuk memberi perintah. Saat bekerja, kartunya tampil 3D dengan aktivitas dan progres kerja. Setiap hasil kerja dilengkapi skor mutu dan bisa diminta diperbaiki lewat tombol Minta Perbaikan Hasil.</p>
+      <p class="petunjuk">Klik karyawan untuk memberi perintah. Saat bekerja, kartunya tampil 3D dengan aktivitas dan progres kerja. Setiap hasil kerja dilengkapi skor mutu dan bisa diminta diperbaiki lewat tombol Minta Perbaikan Hasil. Buka tab Kantor 3D untuk melihat denah tempat kerja semua karyawan.</p>
       <div id="daftar-karyawan" class="daftar-karyawan"></div>
     </aside>
 
@@ -67,6 +71,33 @@
       <div id="statistik" class="statistik"></div>
     </aside>
   </main>
+
+  <!-- Tampilan kantor 3D: denah tempat kerja setiap karyawan -->
+  <section id="tampilan-3d">
+    <div class="toolbar-3d">
+      <div class="judul-3d">Denah Kantor 3D <span>- tempat kerja setiap karyawan</span></div>
+      <div class="legenda-3d">
+        <span><i class="dot dot-tersedia"></i>Tersedia</span>
+        <span><i class="dot dot-sibuk"></i>Sedang Bekerja</span>
+        <span><i class="dot dot-rapat"></i>Rapat</span>
+        <span><i class="dot dot-istirahat"></i>Istirahat</span>
+      </div>
+      <div class="kontrol-3d">
+        <button id="btn-3d-putar-kiri" title="Putar lantai ke kiri">Putar Kiri</button>
+        <button id="btn-3d-putar-kanan" title="Putar lantai ke kanan">Putar Kanan</button>
+        <button id="btn-3d-miring-naik" title="Kamera lebih dari atas">Miring Naik</button>
+        <button id="btn-3d-miring-turun" title="Kamera lebih menyamping">Miring Turun</button>
+        <button id="btn-3d-zum-plus" title="Perbesar">Zum +</button>
+        <button id="btn-3d-zum-minus" title="Perkecil">Zum -</button>
+        <button id="btn-3d-reset" title="Kembalikan sudut pandang awal">Reset</button>
+      </div>
+    </div>
+    <div id="panggung-3d">
+      <div id="lantai-3d"></div>
+      <div class="petunjuk-3d">Seret untuk memutar kantor - gulir untuk zum - klik meja karyawan untuk memilih</div>
+    </div>
+    <div id="bar-pilih-3d"></div>
+  </section>
 
   <script src="{{ url_for('static', filename='app.js') }}"></script>
 </body>
