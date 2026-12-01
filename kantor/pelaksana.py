@@ -128,20 +128,29 @@ def gen_notulen(kar, perintah):
         ],
         3,
     )
+    penanggung = random.sample(NAMA_ORANG, 3)
+    tenggat = random.choice(["Jumat pekan ini", "akhir bulan ini", "tiga hari kerja"])
+    baris_keputusan = "\n".join(
+        f" {i + 1}. {k} (PIC: {penanggung[i]}, tenggat: {tenggat})"
+        for i, k in enumerate(keputusan)
+    )
     return (
         f"NOTULEN RAPAT - {_tanggal_baik(0)}\n"
         f"{GARIS_SAMA}\n"
         f"Pemimpin rapat : Pak Budi Santoso\n"
         f"Notulis        : {kar['panggilan']}\n"
-        f"Kehadiran      : {random.randint(9, 13)} dari 14 karyawan\n"
+        f"Kehadiran      : {random.randint(9, 13)} dari {len(KARYAWAN)} karyawan\n"
         f"\n"
         f"Ringkasan pembahasan:\n"
         f" 1. Progres masing-masing divisi berjalan sesuai target mingguan.\n"
         f" 2. Ada satu kendala teknis dan satu kendala anggaran yang dibahas.\n"
+        f" 3. Usulan efisiensi dicatat untuk ditinjau direksi pekan depan.\n"
         f"\n"
         f"Keputusan rapat:\n"
-        + "\n".join(f" {i+1}. {k}" for i, k in enumerate(keputusan))
-        + f"\n\nTindak lanjut ditugaskan dan tenggat tercatat di sistem.\n"
+        f"{baris_keputusan}\n"
+        f"\n"
+        f"Tindak lanjut: setiap PIC melaporkan progres ke notulis sebelum tenggat;\n"
+        f"keterlambatan dieskalasi ke pemimpin rapat pada hari yang sama.\n"
     )
 
 
@@ -471,8 +480,8 @@ def gen_rekrutmen(kar, perintah):
 
 
 def gen_absensi(kar, perintah):
-    total = 14
-    hadir = random.randint(11, total)
+    total = len(KARYAWAN)
+    hadir = random.randint(total - 4, total)
     terlambat = total - hadir
     izin = random.randint(0, 2)
     return (
@@ -688,37 +697,63 @@ def gen_koordinasi(kar, perintah):
     tim = random.sample(
         ["Rizky", "Dewi", "Fajar", "Tono", "Agus", "Sinta", "Joko"], 3
     )
+    tugas_tim = random.sample(
+        [
+            "menyiapkan data dan bahan pendukung",
+            "mengerjakan bagian inti sesuai keahlian",
+            "memeriksa ulang hasil sebelum dikirim",
+            "menyusun ringkasan untuk koordinator",
+            "menghubungi pihak terkait lintas divisi",
+        ],
+        3,
+    )
+    pembagian = "\n".join(
+        f"  {i + 1}. {t} -> {tugas_tim[i]}" for i, t in enumerate(tim)
+    )
     return (
         f"BRIEFING KOORDINASI - {kar['jabatan'].upper()}\n"
         f"{GARIS_SAMA}\n"
         f"Tanggal: {_tanggal_baik(0)} pukul {_waktu_kerja()}\n"
         f"Peserta: {', '.join(tim)}\n"
         f"\n"
+        f"Pembagian tugas hari ini:\n{pembagian}\n"
+        f"\n"
         f"Poin koordinasi:\n"
-        f" 1. Pembagian tugas minggu ini sudah dipasang di papan tugas.\n"
-        f" 2. {random.choice(['Prioritas: tugas dari Pak Budi harus duluan.', 'Tenggat klien hari Jumat tidak boleh bergeser.', 'Semua hasil kerja direview sebelum dikirim ke klien.'])}\n"
-        f" 3. Kendala secepatnya dilaporkan, jangan ditunggu tenggat.\n"
+        f" 1. Prioritas: {random.choice(['tugas dari Pak Budi harus duluan.', 'tenggat klien hari Jumat tidak boleh bergeser.', 'semua hasil kerja direview sebelum dikirim ke klien.'])}\n"
+        f" 2. Kendala secepatnya dilaporkan, jangan ditunggu tenggat.\n"
+        f" 3. Setiap hasil diperiksa mutunya sebelum dilaporkan selesai.\n"
         f"\n"
         f"Catatan: {random.choice(['tidak ada hambatan besar', 'satu anggota izin, tugasnya dialihkan sementara', 'butuh satu pertemuan lanjutan dengan Keuangan'])}\n"
     )
 
 
 def gen_tamu(kar, perintah):
+    pengunjung = random.choice(NAMA_ORANG)
+    klien = random.choice(NAMA_KLIEN)
+    jam_masuk = random.randint(9, 10)
+    jam_keluar = random.randint(jam_masuk + 1, 14)
+    menit_a = random.choice(["00", "15", "30"])
+    menit_k = random.choice(["00", "20", "40"])
+    pendamping = random.choice(["Pak Andi", "Bu Rina", "Rizky", "Bu Maya"])
     return (
         f"LAPORAN BUKU TAMU\n"
         f"{GARIS_SAMA}\n"
         f"Tanggal: {_tanggal_baik(0)}\n"
         f"\n"
-        f" 1. {random.choice(NAMA_ORANG)} - {random.choice(NAMA_KLIEN)} - keperluan: rapat penawaran - masuk {random.randint(9, 10)}.{random.choice(['00', '15', '30'])} WIB\n"
-        f" 2. {random.choice(NAMA_ORANG)} - kurir paket - keperluan: pengiriman dokumen - masuk 12.{random.choice(['00', '20', '40'])} WIB\n"
+        f" 1. {pengunjung} - {klien} - keperluan: rapat penawaran kerja sama\n"
+        f"    masuk {jam_masuk}.{menit_a} WIB, keluar {jam_keluar}.{menit_k} WIB,\n"
+        f"    ditemani {pendamping} ke ruang rapat Garuda\n"
+        f" 2. Kurir paket - keperluan: pengiriman dokumen - masuk 12.{random.choice(['00', '20', '40'])} WIB,\n"
+        f"    paket ditandatangani resepsionis dan langsung diteruskan\n"
         f"\n"
-        f"Semua tamu tercatat dan sudah ditemani ke tujuan masing-masing.\n"
+        f"Semua tamu tercatat di buku tamu dan sudah ditemani ke tujuan\n"
+        f"masing-masing. Tidak ada kejadian tidak normal selama kunjungan.\n"
         f"Petugas: {kar['panggilan']}\n"
     )
 
 
 def gen_tugas_umum(kar, perintah):
-    rambu = {
+    rambu = {  # (dipertahankan) identitas gaya tiap jabatan
         "Direktur Utama": "Arahan sudah saya catat dan akan menjadi perhatian perusahaan.",
         "Sekretaris Direksi": "Saya catat di agenda dan pantau sampai tuntas.",
         "Manajer TI": "Saya terjemahkan menjadi daftar tugas untuk tim TI.",
@@ -734,6 +769,9 @@ def gen_tugas_umum(kar, perintah):
         "Staf Marketing": "Saya buatkan bahan promosinya segera.",
         "Petugas Keamanan": "Saya cek keliling dan pastikan kondisi aman.",
     }
+    keluaran = KELUARAN_TUGAS_UMUM.get(
+        kar["jabatan"], "dokumen hasil kerja sesuai keahlian saya"
+    )
     return (
         f"CATATAN PENGERJAAN TUGAS\n"
         f"{GARIS_SAMA}\n"
@@ -745,8 +783,174 @@ def gen_tugas_umum(kar, perintah):
         f" 2. Menyiapkan bahan/alat sesuai keahlian saya: {', '.join(kar['keahlian'][:3])}.\n"
         f" 3. Mengerjakan dan memeriksa ulang hasil sebelum dilaporkan.\n"
         f"\n"
+        f"Rencana eksekusi:\n"
+        f" 1. Persiapan bahan dan data pendukung ({random.randint(1, 2)} jam).\n"
+        f" 2. Pengerjaan inti ({random.randint(2, 4)} jam).\n"
+        f" 3. Pemeriksaan ulang dan perapian ({random.randint(1, 2)} jam).\n"
+        f"\n"
+        f"Keluaran konkret: {keluaran}.\n"
         f"{rambu.get(kar['jabatan'], 'Saya kerjakan sebaik mungkin.')}\n"
         f"Estimasi selesai: {_hari_kerja_berikut()}.\n"
+    )
+
+
+# ------------------------------------------------ penjaminan mutu hasil kerja
+
+# Skor mutu dasar tiap jabatan: makin senior, makin tinggi standarnya.
+MUTU_DASAR_JABATAN = {
+    "Direktur Utama": 92,
+    "Sekretaris Direksi": 88,
+    "Manajer TI": 89,
+    "Programmer Senior": 90,
+    "Programmer Junior": 78,
+    "Kepala Divisi Desain": 91,
+    "Desainer Grafis": 84,
+    "Desainer UI/UX": 87,
+    "Ilustrator": 83,
+    "Editor Video & Motion": 85,
+    "IT Support": 80,
+    "Manajer Keuangan": 89,
+    "Staf Keuangan": 80,
+    "Manajer HRD": 86,
+    "Staf HRD": 79,
+    "Manajer Marketing": 87,
+    "Staf Marketing": 79,
+    "Petugas Keamanan": 81,
+}
+
+# Peningkatan yang diterapkan saat karyawan memperbaiki hasil kerjanya.
+PENINGKATAN_REVISI = [
+    "rincian data diperluas dan semua angka diverifikasi ulang",
+    "struktur laporan disusun ulang agar lebih mudah dibaca",
+    "ditambah analisis risiko beserta mitigasinya",
+    "ditambah langkah tindak lanjut dengan PIC dan tenggat",
+    "istilah teknis dirapikan dan ejaan diperbaiki",
+    "estimasi waktu dan biaya dihitung ulang lebih teliti",
+    "format keluaran disesuaikan dengan standar dokumen perusahaan",
+]
+
+# Pasangan (risiko, mitigasi) untuk tinjauan tambahan versi perbaikan.
+RISIKO_MITIGASI = [
+    ("angka riil menyimpang dari estimasi",
+     "beri rentang estimasi dan tinjau ulang saat data final masuk"),
+    ("klien meminta perubahan di tengah pengerjaan",
+     "kunci ruang lingkup dan catat permintaan perubahan secara resmi"),
+    ("data pendukung belum lengkap",
+     "tandai bagian yang menunggu data dan jadwalkan pemutakhiran"),
+    ("tenggat bertabrakan dengan tugas lain",
+     "susun prioritas dan laporkan penjadwalan ulang ke koordinator"),
+    ("alat kerja atau langganan bermasalah saat dipakai",
+     "siapkan alternatif manual agar pekerjaan tetap berjalan"),
+]
+
+LANGKAH_LANJUT = [
+    "kirim hasil ke koordinator untuk persetujuan final",
+    "arsipkan dokumen ke folder divisi dan catat di sistem",
+    "jadwalkan tinjauan ulang bersama pihak terkait",
+    "informasikan hasil ke divisi yang membutuhkan",
+    "pantau penerapan hasil dan kumpulkan masukan pemakai",
+]
+
+# Keluaran konkret per jabatan untuk tugas umum agar hasil tidak generik.
+KELUARAN_TUGAS_UMUM = {
+    "Direktur Utama": "keputusan tertulis yang diteruskan ke semua manajer",
+    "Sekretaris Direksi": "catatan tugas lengkap dengan PIC dan tenggat",
+    "Manajer TI": "daftar tugas teknis yang siap dibagikan ke tim",
+    "Programmer Senior": "kode teruji beserta catatan implementasi",
+    "Programmer Junior": "modul selesai beserta dokumentasi singkat",
+    "Desainer Grafis": "berkas desain final dalam dua alternatif warna",
+    "Kepala Divisi Desain": "arah visual yang sudah disetujui tim",
+    "Desainer UI/UX": "wireframe beserta catatan alur pengguna",
+    "Ilustrator": "sketsa dan berkas ilustrasi siap pewarnaan",
+    "Editor Video & Motion": "draf video dengan durasi sesuai brief",
+    "IT Support": "perangkat/akun yang berfungsi normal kembali",
+    "Manajer Keuangan": "laporan keuangan yang angkanya dicek ulang",
+    "Staf Keuangan": "pencatatan transaksi selesai dan terarsip",
+    "Manajer HRD": "jadwal dan dokumen personel yang siap dipakai",
+    "Staf HRD": "dokumen administrasi personel yang lengkap",
+    "Manajer Marketing": "rencana kerja marketing dengan target terukur",
+    "Staf Marketing": "materi promosi yang siap diunggah",
+    "Petugas Keamanan": "laporan keamanan dengan temuan dan status akhir",
+}
+
+
+def _grade(skor):
+    """Konversi skor mutu menjadi grade A-D."""
+    if skor >= 90:
+        return "A"
+    if skor >= 80:
+        return "B"
+    if skor >= 70:
+        return "C"
+    return "D"
+
+
+def _skor_mutu(kar, tambah=0):
+    """Skor mutu hasil kerja: dasar jabatan + bonus keahlian + variasi kecil."""
+    dasar = MUTU_DASAR_JABATAN.get(kar["jabatan"], 78)
+    bonus = min(4, len(kar.get("keahlian", [])) // 2)
+    return max(60, min(99, dasar + bonus + random.randint(-2, 2) + tambah))
+
+
+def _blok_penjaminan_mutu(kar, skor, revisi_ke=0):
+    """Blok pemeriksaan mutu yang melekat di akhir setiap hasil kerja."""
+    label = "PENJAMINAN MUTU HASIL"
+    if revisi_ke:
+        label += f" (REVISI v{revisi_ke})"
+    return (
+        f"\n{label}\n"
+        f"{GARIS_TIPIS}\n"
+        f"  Kesesuaian perintah  : lulus\n"
+        f"  Kelengkapan struktur : lulus\n"
+        f"  Cek angka & data     : lulus ({random.randint(3, 7)} titik data diverifikasi)\n"
+        f"  Format dan ejaan     : lulus\n"
+        f"  Skor mutu            : {skor}/100 (Grade {_grade(skor)})\n"
+        f"  Pemeriksa            : {kar['panggilan']} (self-review)\n"
+        f"  Status               : "
+        f"{'SIAP DIPAKAI' if skor >= 80 else 'PERLU REVIEW KOORDINATOR'}\n"
+    )
+
+
+def _blok_catatan_perbaikan(revisi_ke, skor_lama, skor_baru):
+    """Changelog perbaikan: apa yang berubah dari versi sebelumnya."""
+    jumlah = min(3 + revisi_ke, len(PENINGKATAN_REVISI))
+    baris = "\n".join(
+        f" {i + 1}. {p}"
+        for i, p in enumerate(random.sample(PENINGKATAN_REVISI, jumlah))
+    )
+    naik = skor_baru - skor_lama
+    skor_teks = (
+        f"(+{naik} poin, Grade {_grade(skor_baru)})"
+        if naik > 0
+        else f"(nilai sempurna, Grade {_grade(skor_baru)})"
+    )
+    return (
+        f"CATATAN PERBAIKAN HASIL (REVISI v{revisi_ke})\n"
+        f"{GARIS_SAMA}\n"
+        f"Skor mutu : {skor_lama} -> {skor_baru} {skor_teks}\n"
+        f"\n"
+        f"Yang diperbaiki dari versi sebelumnya:\n{baris}\n"
+    )
+
+
+def _blok_tinjauan_tambahan(kar):
+    """Isi tambahan pada hasil versi perbaikan: risiko dan tindak lanjut."""
+    risiko = random.sample(RISIKO_MITIGASI, 2)
+    langkah = random.sample(LANGKAH_LANJUT, 3)
+    baris_risiko = "\n".join(
+        f"  {i + 1}. {r.capitalize()} -> mitigasi: {m}"
+        for i, (r, m) in enumerate(risiko)
+    )
+    baris_langkah = "\n".join(
+        f"  {i + 1}. {l} (PIC: {kar['panggilan']}, tenggat: {_hari_kerja_berikut()})"
+        for i, l in enumerate(langkah)
+    )
+    return (
+        f"\nTINJAUAN TAMBAHAN HASIL PERBAIKAN\n"
+        f"{GARIS_TIPIS}\n"
+        f"Risiko & mitigasi:\n{baris_risiko}\n"
+        f"\n"
+        f"Langkah tindak lanjut:\n{baris_langkah}\n"
     )
 
 
@@ -1024,6 +1228,11 @@ PEMBUKA_UMUM = [
     "Noted. Saya mulai sekarang dan lapor begitu selesai.",
     "Baik, ini pekerjaan saya. Sedang saya rapikan hasilnya.",
 ]
+PEMBUKA_REVISI = [
+    "Baik, saya perbaiki hasilnya sekarang.",
+    "Siap, saya tinjau ulang dan sempurnakan hasilnya.",
+    "Oke, saya rapikan bagian yang kurang lalu kirim versi terbaik.",
+]
 PEMBUKA_PERAN = {
     "Direktur Utama": ["Baik, mari kita eksekusi.", "Ini penting. Saya putuskan sekarang."],
     "Sekretaris Direksi": ["Baik, saya susun pembagian tugasnya sekarang.", "Siap, saya bagi tugas ke masing-masing divisi."],
@@ -1043,10 +1252,17 @@ PENUTUP_UMUM = [
 ]
 
 
-def buat_hasil_lokal(kar, perintah):
+def buat_hasil_lokal(kar, perintah, revisi_ke=0, skor_lama=None):
     """Jalankan perintah dengan mesin lokal.
 
-    Mengembalikan tuple (pembuka, hasil_kerja, penutup).
+    Mengembalikan tuple (pembuka, hasil_kerja, penutup, skor_mutu).
+
+    Setiap hasil kerja otomatis dilengkapi blok PENJAMINAN MUTU (skor,
+    checklist pemeriksaan, status) sehingga kualitasnya terukur.
+
+    revisi_ke > 0 berarti karyawan sedang MEMPERBAIKI hasil sebelumnya:
+    hasilnya dibuka dengan catatan perbaikan (skor lama -> baru), ditambah
+    tinjauan risiko & tindak lanjut, dan skor mutunya lebih tinggi.
     """
     teks = perintah.lower()
     generator = None
@@ -1056,6 +1272,28 @@ def buat_hasil_lokal(kar, perintah):
             break
     if generator is None:
         generator = BAWAAN_JABATAN.get(kar["jabatan"], gen_tugas_umum)
+
+    if revisi_ke > 0:
+        pembuka = random.choice(PEMBUKA_REVISI)
+        skor_baru = _skor_mutu(kar, tambah=6 + 2 * min(revisi_ke, 3))
+        if not skor_lama or skor_lama <= 0:
+            skor_lama = max(60, skor_baru - random.randint(6, 12))
+        else:
+            # Jamin skor revisi selalu lebih tinggi dari versi sebelumnya,
+            # sampai nilai sempurna 100 (setelah itu tetap di nilai maksimal).
+            skor_baru = max(skor_baru, min(100, skor_lama + random.randint(3, 7)))
+        inti = generator(kar, perintah)
+        hasil = (
+            _blok_catatan_perbaikan(revisi_ke, skor_lama, skor_baru)
+            + "\n"
+            + inti
+            + _blok_tinjauan_tambahan(kar)
+            + _blok_penjaminan_mutu(kar, skor_baru, revisi_ke)
+        )
+        return pembuka, hasil, random.choice(PENUTUP_UMUM), skor_baru
+
     pembuka = random.choice(PEMBUKA_PERAN.get(kar["jabatan"], PEMBUKA_UMUM))
-    penutup = random.choice(PENUTUP_UMUM)
-    return pembuka, generator(kar, perintah), penutup
+    skor = _skor_mutu(kar)
+    inti = generator(kar, perintah)
+    hasil = inti + _blok_penjaminan_mutu(kar, skor)
+    return pembuka, hasil, random.choice(PENUTUP_UMUM), skor
