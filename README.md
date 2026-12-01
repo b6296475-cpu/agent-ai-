@@ -40,6 +40,19 @@ rumit. Cukup klik **`start_kantor_ai.bat`** di Windows dan kantornya hidup.
 - **Proyek paralel**: satu perintah untuk SEMUA karyawan (atau satu divisi)
   sekaligus; setiap karyawan mengerjakan di thread sendiri sehingga
   benar-benar serentak, lengkap dengan penghitung proyek paralel.
+- **Penjaminan mutu hasil kerja**: setiap hasil kerja otomatis dilengkapi
+  blok **PENJAMINAN MUTU** di bagian akhirnya: checklist pemeriksaan
+  (kesesuaian perintah, kelengkapan struktur, cek angka & data, format
+  dan ejaan), **skor mutu 60-100 dengan grade A-D** (standar naik sesuai
+  senioritas jabatan dan jumlah keahlian), nama pemeriksa (self-review),
+  dan status SIAP DIPAKAI / PERLU REVIEW KOORDINATOR.
+- **Minta Perbaikan Hasil (revisi)**: tidak puas dengan hasil kerja?
+  Klik tombol **Minta Perbaikan Hasil** di bawah hasil terakhir dan
+  karyawan mengerjakan ulang perintahnya dalam mode perbaikan: hasil baru
+  dibuka **CATATAN PERBAIKAN** (skor lama -> baru, daftar yang ditingkatkan),
+  ditambah tinjauan risiko & mitigasi serta langkah tindak lanjut dengan
+  PIC dan tenggat, dan skor mutunya pasti naik. Maksimal 3 kali perbaikan
+  per hasil; jumlah perbaikan tampil di statistik dan di kepala obrolan.
 - **Kartu karyawan 3D + progres langsung**: kartu karyawan punya efek 3D
   (miring saat kursor menyentuh, avatar melayang, keahlian muncul di
   tooltip). Saat karyawan bekerja, kartunya menyala kuning dengan avatar
@@ -146,5 +159,6 @@ kantor-ai/
 | `/` | GET | halaman dashboard |
 | `/api/status` | GET | kondisi kantor (karyawan, log, statistik, mesin) |
 | `/api/perintah` | POST | beri perintah `{ "karyawan_id": "...", "teks": "..." }` |
+| `/api/perbaiki` | POST | minta perbaikan hasil terakhir: `{ "karyawan_id": "..." }` (maksimal 3 revisi) |
 | `/api/proyek-paralel` | POST | satu perintah untuk banyak karyawan paralel: `{ "teks": "...", "divisi": "Desain" }` (divisi opsional) |
 | `/api/karyawan/<id>/status` | POST | `{ "aksi": "istirahat" }` atau `{ "aksi": "kembali" }` |
