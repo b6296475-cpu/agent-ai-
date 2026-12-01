@@ -4,7 +4,6 @@ Menyediakan:
   GET  /                        -> halaman dashboard
   GET  /api/status              -> kondisi kantor realtime (karyawan, log, statistik)
   POST /api/perintah            -> beri perintah kepada satu karyawan
-  POST /api/perbaiki            -> minta karyawan MEMPERBAIKI hasil kerja terakhirnya
   POST /api/proyek-paralel      -> beri satu perintah ke BANYAK karyawan sekaligus;
                                    setiap karyawan dikerjakan di thread sendiri
                                    sehingga semua bekerja secara paralel
