@@ -68,6 +68,9 @@ KEADAAN = {
         "nip": kar["nip"],
         "keahlian": kar["keahlian"],
         "kepribadian": kar["kepribadian"],
+        # Watak bebas karyawan, dipakai tampilan kantor 3D untuk
+        # menentukan perilaku otomatis saat tidak diberi tugas.
+        "karakter": kar["karakter"],
         "status": "tersedia",
         "riwayat": [],
         "tugas_saat_ini": "",
@@ -202,6 +205,7 @@ def api_status():
                     "divisi": kar["divisi"],
                     "nip": kar["nip"],
                     "keahlian": kar["keahlian"],
+                    "karakter": kar["karakter"],
                     "status": kar["status"],
                     "tugas_saat_ini": kar["tugas_saat_ini"],
                     "progres": progres,
