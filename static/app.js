@@ -197,6 +197,8 @@ function render() {
   renderObrolan();
   renderLog();
   renderStatistik();
+  bangunKantor3D();
+  perbarui3D();
 }
 
 function renderMesin() {
@@ -431,3 +433,295 @@ muatStatus();
 setInterval(() => {
   document.getElementById("jam").textContent = new Date().toLocaleTimeString("id-ID");
 }, 1000);
+
+// ================================================== TAMPILAN KANTOR 3D
+// Denah kantor dimensi tiga: setiap karyawan punya meja kerja di zona
+// divisinya masing-masing, dengan kartu melayang yang selalu menghadap
+// kamera dan berisi status, aktivitas, serta progres kerja langsung.
+// Dibangun murni dengan CSS 3D (tanpa pustaka eksternal) agar tetap
+// berjalan tanpa internet.
+
+const WARNA_DIVISI = {
+  "Manajemen": "#c084fc",
+  "Teknologi Informasi": "#38bdf8",
+  "Desain": "#f472b6",
+  "Keuangan": "#a3e635",
+  "SDM": "#34d399",
+  "Marketing": "#fbbf24",
+  "Keamanan": "#fb923c",
+};
+
+// Susunan sel denah 4x2: 7 divisi + 1 lobi.
+const TATA_SEL = [
+  "Manajemen", "Teknologi Informasi", "Desain", "Keamanan",
+  "Keuangan", "SDM", "Marketing", "__lobi",
+];
+
+let modeTampilan = "dashboard";
+let kantorTerbangun = false;
+let sudutRot = -32;   // putaran lantai (derajat)
+let sudutTilt = 58;   // kemiringan kamera (derajat)
+let skalaZum = 0.68;  // denah utuh terlihat tanpa digulir
+let jarakSeret = 0;
+
+const $tampilan3d = document.getElementById("tampilan-3d");
+const $panggung3d = document.getElementById("panggung-3d");
+const $lantai3d = document.getElementById("lantai-3d");
+const $barPilih3d = document.getElementById("bar-pilih-3d");
+
+const batasiNilai = (nilai, terkecil, terbesar) =>
+  Math.max(terkecil, Math.min(terbesar, nilai));
+
+function terapkanSudut3d() {
+  if (!$lantai3d) return;
+  $lantai3d.style.setProperty("--rot", sudutRot.toFixed(1) + "deg");
+  $lantai3d.style.setProperty("--tilt", sudutTilt.toFixed(1) + "deg");
+  $lantai3d.style.setProperty("--zum", skalaZum.toFixed(3));
+}
+
+function gantiMode(mode) {
+  modeTampilan = mode;
+  const mode3d = mode === "3d";
+  document.body.classList.toggle("mode-3d", mode3d);
+  document.getElementById("tab-dashboard").classList.toggle("aktif", !mode3d);
+  document.getElementById("tab-3d").classList.toggle("aktif", mode3d);
+  if (mode3d) terapkanSudut3d();
+  render();
+}
+
+function bangunMeja3d(kar, x, y, warna) {
+  return `
+    <div class="meja" data-id="${kar.id}" data-status="tersedia"
+         style="left:${x}px;top:${y}px;--warna-divisi:${warna}">
+      <div class="m-kesan"></div>
+      <div class="m-atas"></div>
+      <div class="m-depan"></div>
+      <div class="m-samping"></div>
+      <div class="m-layar"></div>
+      <div class="m-kursi"></div>
+      <div class="m-sandaran"></div>
+      <div class="m-kartu">
+        <div class="mk-judul">
+          <span class="mk-avatar" style="background:${warna}">${escapeHtml(inisial(kar.nama))}</span>
+          <span class="mk-nama">${escapeHtml(kar.panggilan)}</span>
+          <span class="mk-status">Tersedia</span>
+        </div>
+        <div class="mk-aktivitas">siap menerima perintah</div>
+        <div class="mk-baris-progres">
+          <div class="mk-progres"><div class="mk-progres-isi"></div></div>
+          <span class="mk-persen">0%</span>
+        </div>
+      </div>
+    </div>`;
+}
+
+function bangunKantor3D() {
+  if (kantorTerbangun || !data || !$lantai3d) return;
+  kantorTerbangun = true;
+
+  const LANTAI_L = 1320;
+  const LANTAI_T = 860;
+  const KOLOM = 4;
+  const BARIS = 2;
+  const lebarSel = LANTAI_L / KOLOM;
+  const tinggiSel = LANTAI_T / BARIS;
+
+  const perDivisi = {};
+  for (const kar of data.karyawan) {
+    (perDivisi[kar.divisi] = perDivisi[kar.divisi] || []).push(kar);
+  }
+
+  let htmlZona = "";
+  let htmlMeja = "";
+  TATA_SEL.forEach((nama, indeks) => {
+    const kiri = (indeks % KOLOM) * lebarSel;
+    const atas = Math.floor(indeks / KOLOM) * tinggiSel;
+    const zx = kiri + 12;
+    const zy = atas + 12;
+    const zw = lebarSel - 24;
+    const zh = tinggiSel - 24;
+
+    if (nama === "__lobi") {
+      htmlZona += `
+        <div class="zona-3d zona-lobi" style="left:${zx}px;top:${zy}px;width:${zw}px;height:${zh}px">
+          <div class="zona-label lobi">Lobi &amp; Resepsionis</div>
+          <div class="bangku-lobi"><div class="bl-atas"></div><div class="bl-depan"></div></div>
+          <div class="karpet-lobi"></div>
+        </div>`;
+      return;
+    }
+
+    const warna = WARNA_DIVISI[nama] || "#94a3b8";
+    const daftar = perDivisi[nama] || [];
+    htmlZona += `
+      <div class="zona-3d" style="left:${zx}px;top:${zy}px;width:${zw}px;height:${zh}px;background:${warna}12;border-color:${warna}44">
+        <div class="zona-label" style="color:${warna};border-color:${warna}66">
+          ${escapeHtml(nama)}<span class="zona-jumlah">${daftar.length} orang</span>
+        </div>
+      </div>`;
+
+    daftar.forEach((kar, urut) => {
+      const mx = kiri + 58 + (urut % 2) * 150;
+      const my = atas + 96 + Math.floor(urut / 2) * 112;
+      htmlMeja += bangunMeja3d(kar, mx, my, warna);
+    });
+  });
+
+  $lantai3d.innerHTML = `
+    <div class="dinding d-utara"></div>
+    <div class="dinding d-selatan"></div>
+    <div class="dinding d-timur"></div>
+    <div class="dinding d-barat"></div>
+    ${htmlZona}
+    ${htmlMeja}`;
+  perbarui3D();
+}
+
+function perbarui3D() {
+  if (!kantorTerbangun || !data || !$lantai3d) return;
+  for (const kar of data.karyawan) {
+    const meja = $lantai3d.querySelector(`.meja[data-id="${kar.id}"]`);
+    if (!meja) continue;
+    meja.dataset.status = kar.status;
+    meja.classList.toggle("terpilih-3d", kar.id === terpilih);
+    meja.querySelector(".mk-status").textContent =
+      LABEL_STATUS[kar.status] || kar.status;
+    const $akt = meja.querySelector(".mk-aktivitas");
+    const $baris = meja.querySelector(".mk-baris-progres");
+    if (kar.status === "sibuk") {
+      $akt.textContent = kar.aktivitas || "sedang bekerja";
+      $baris.style.display = "flex";
+      meja.querySelector(".mk-progres-isi").style.width =
+        (kar.progres || 0) + "%";
+      meja.querySelector(".mk-persen").textContent = (kar.progres || 0) + "%";
+    } else {
+      $baris.style.display = "none";
+      $akt.textContent =
+        kar.status === "tersedia"
+          ? "siap menerima perintah"
+          : kar.status === "rapat"
+            ? "sedang rapat"
+            : "sedang istirahat";
+    }
+  }
+  if ($barPilih3d) tampilkanBarPilih3d();
+}
+
+function tampilkanBarPilih3d() {
+  const kar = cariTerpilih();
+  if (!kar || modeTampilan !== "3d") {
+    $barPilih3d.style.display = "none";
+    return;
+  }
+  $barPilih3d.style.display = "flex";
+  $barPilih3d.innerHTML = `
+    <span class="avatar" style="background:${warnaAvatar(kar.nama)}">${escapeHtml(inisial(kar.nama))}</span>
+    <div class="bp-info">
+      <div class="bp-nama">${escapeHtml(kar.nama)}</div>
+      <div class="bp-sub">${escapeHtml(kar.jabatan)} - ${escapeHtml(kar.divisi)}</div>
+    </div>
+    <button id="tombol-beri-perintah-3d" class="tombol-kecil">Beri Perintah</button>
+    <button id="tombol-batal-3d" class="tombol-kecil">Batal Pilih</button>`;
+  document.getElementById("tombol-beri-perintah-3d").addEventListener("click", () => {
+    gantiMode("dashboard");
+    $input.focus();
+  });
+  document.getElementById("tombol-batal-3d").addEventListener("click", () => {
+    terpilih = null;
+    render();
+  });
+}
+
+function pasangKontrol3d() {
+  document.getElementById("tab-dashboard").addEventListener("click", () =>
+    gantiMode("dashboard")
+  );
+  document.getElementById("tab-3d").addEventListener("click", () =>
+    gantiMode("3d")
+  );
+
+  document.getElementById("btn-3d-putar-kiri").addEventListener("click", () => {
+    sudutRot -= 15;
+    terapkanSudut3d();
+  });
+  document.getElementById("btn-3d-putar-kanan").addEventListener("click", () => {
+    sudutRot += 15;
+    terapkanSudut3d();
+  });
+  document.getElementById("btn-3d-miring-naik").addEventListener("click", () => {
+    sudutTilt = batasiNilai(sudutTilt + 8, 28, 84);
+    terapkanSudut3d();
+  });
+  document.getElementById("btn-3d-miring-turun").addEventListener("click", () => {
+    sudutTilt = batasiNilai(sudutTilt - 8, 28, 84);
+    terapkanSudut3d();
+  });
+  document.getElementById("btn-3d-zum-plus").addEventListener("click", () => {
+    skalaZum = batasiNilai(skalaZum * 1.18, 0.55, 2.2);
+    terapkanSudut3d();
+  });
+  document.getElementById("btn-3d-zum-minus").addEventListener("click", () => {
+    skalaZum = batasiNilai(skalaZum / 1.18, 0.55, 2.2);
+    terapkanSudut3d();
+  });
+  document.getElementById("btn-3d-reset").addEventListener("click", () => {
+    sudutRot = -32;
+    sudutTilt = 58;
+    skalaZum = 0.68;
+    terapkanSudut3d();
+  });
+
+  let seretAktif = false;
+  let seretX = 0;
+  let seretY = 0;
+
+  $panggung3d.addEventListener("pointerdown", (kejadian) => {
+    seretAktif = true;
+    jarakSeret = 0;
+    seretX = kejadian.clientX;
+    seretY = kejadian.clientY;
+    try {
+      $panggung3d.setPointerCapture(kejadian.pointerId);
+    } catch (galat) {
+      /* abaikan */
+    }
+    $panggung3d.classList.add("menyeret");
+  });
+  $panggung3d.addEventListener("pointermove", (kejadian) => {
+    if (!seretAktif) return;
+    const dx = kejadian.clientX - seretX;
+    const dy = kejadian.clientY - seretY;
+    seretX = kejadian.clientX;
+    seretY = kejadian.clientY;
+    jarakSeret += Math.abs(dx) + Math.abs(dy);
+    sudutRot += dx * 0.3;
+    sudutTilt = batasiNilai(sudutTilt - dy * 0.25, 28, 84);
+    terapkanSudut3d();
+  });
+  const selesaiSeret = () => {
+    seretAktif = false;
+    $panggung3d.classList.remove("menyeret");
+  };
+  $panggung3d.addEventListener("pointerup", selesaiSeret);
+  $panggung3d.addEventListener("pointercancel", selesaiSeret);
+
+  $panggung3d.addEventListener("wheel", (kejadian) => {
+    kejadian.preventDefault();
+    skalaZum = batasiNilai(
+      skalaZum * (kejadian.deltaY < 0 ? 1.12 : 1 / 1.12),
+      0.55,
+      2.2
+    );
+    terapkanSudut3d();
+  }, { passive: false });
+
+  // Klik meja -> pilih karyawan (diabaikan bila baru saja menyeret lantai).
+  $lantai3d.addEventListener("click", (kejadian) => {
+    const meja = kejadian.target.closest(".meja");
+    if (!meja || jarakSeret > 8) return;
+    terpilih = meja.dataset.id;
+    render();
+  });
+}
+
+pasangKontrol3d();
