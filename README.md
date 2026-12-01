@@ -59,6 +59,19 @@ rumit. Cukup klik **`start_kantor_ai.bat`** di Windows dan kantornya hidup.
   berdenyut, menampilkan aktivitas yang sedang dilakukan (menganalisis
   perintah -> menyusun rencana -> mengerjakan -> memeriksa -> merapikan
   laporan) dan **persentase progres yang naik** sampai tugas selesai.
+- **Denah Kantor 3D (tab Kantor 3D)**: kantor utuh dalam tampilan tiga
+  dimensi berisi tempat kerja setiap karyawan. Tiap karyawan punya meja,
+  monitor, dan kursi di zona divisinya (Manajemen, TI, Desain, Keuangan,
+  SDM, Marketing, Keamanan, plus lobi & resepsionis). Di atas setiap meja
+  melayang kartu yang selalu menghadap kamera berisi nama, status,
+  **aktivitas yang sedang dikerjakan, dan persentase progres secara
+  langsung**; meja yang sedang dipakai menyala kuning berdenyut dan
+  layar monitornya ikut menyala. Lantai bisa **diseret untuk diputar**,
+  digulir untuk zum, atau diatur lewat tombol Putar / Miring / Zum /
+  Reset. Klik meja karyawan untuk memilihnya, lalu tombol **Beri
+  Perintah** membawa Anda kembali ke dashboard dengan karyawan itu sudah
+  terpilih. Dibangun murni CSS 3D tanpa pustaka eksternal sehingga tetap
+  berjalan tanpa internet.
 - **Dashboard web realtime**: daftar karyawan + status (tersedia / sedang
   bekerja / istirahat), ruang obrolan per karyawan, dan log aktivitas kantor
   yang terus bergerak.
@@ -148,9 +161,15 @@ kantor-ai/
   templates/
     dashboard.html         halaman dashboard
   static/
-    style.css              tampilan dashboard
-    app.js                 logika realtime (polling status, kirim perintah)
+    style.css              tampilan dashboard + denah kantor 3D
+    app.js                 logika realtime (polling status, kirim perintah,
+                           denah kantor 3D)
 ```
+
+Skrip pengujian ada di folder `scripts/` (di luar paket web):
+`uji_delegasi.py`, `uji_mutu.py`, `uji_paralel.sh`, `uji_perbaikan.sh`,
+`uji_ui.sh`, `uji_ui_perbaikan.sh`, dan `uji_3d.sh` (uji tampilan Kantor
+3D lewat peramban tanpa kepala).
 
 ## API Internal (untuk pengembangan lanjutan)
 
