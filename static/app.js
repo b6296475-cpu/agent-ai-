@@ -166,6 +166,28 @@ async function ubahStatus(id, aksi) {
   }
 }
 
+async function mintaPerbaikan(id) {
+  // Minta karyawan memperbaiki hasil kerja terakhirnya (mode revisi).
+  $barisPesan.textContent = "";
+  try {
+    const balasan = await fetch("/api/perbaiki", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ karyawan_id: id }),
+    });
+    const isi = await balasan.json();
+    if (!isi.ok) {
+      $barisPesan.textContent = isi.pesan || "Permintaan perbaikan gagal.";
+    } else {
+      const kar = data && data.karyawan.find((k) => k.id === id);
+      $barisPesan.textContent = `${kar ? kar.panggilan : "Karyawan"} sedang memperbaiki hasil kerjanya (revisi v${isi.revisi}).`;
+      await muatStatus();
+    }
+  } catch (galat) {
+    $barisPesan.textContent = "Gagal menghubungi server.";
+  }
+}
+
 // --------------------------------------------------- bagian render
 
 function render() {
@@ -250,6 +272,12 @@ function renderKepalaObrolan() {
       ? ""
       : `<button class="tombol-kecil" id="tombol-istirahat">Kirim Istirahat</button>`;
 
+  const infoMutu = kar.skor_mutu
+    ? `<div class="sub sub-mutu">Skor mutu terakhir: ${kar.skor_mutu}/100${
+        kar.revisi_ke ? ` - sudah diperbaiki ${kar.revisi_ke}x` : ""
+      }</div>`
+    : "";
+
   $kepalaObrolan.innerHTML = `
     <div class="identitas">
       <div class="avatar" style="background:${warnaAvatar(kar.nama)}">${inisial(kar.nama)}</div>
@@ -260,6 +288,7 @@ function renderKepalaObrolan() {
         ${kar.status === "sibuk"
           ? `<div class="sub sub-progres">Progres ${kar.progres || 0}% - ${kar.aktivitas || "sedang bekerja"}</div>`
           : ""}
+        ${infoMutu}
       </div>
     </div>
     <div class="aksi-status">${tombol}</div>`;
@@ -286,8 +315,14 @@ function renderObrolan() {
       </div>`;
     return;
   }
+  // Cari posisi hasil kerja terakhir untuk menaruh tombol Minta Perbaikan.
+  let indeksHasilTerakhir = -1;
+  kar.riwayat.forEach((pesan, i) => {
+    if (pesan.peran === "karyawan" && pesan.hasil) indeksHasilTerakhir = i;
+  });
+
   let html = "";
-  for (const pesan of kar.riwayat) {
+  kar.riwayat.forEach((pesan, i) => {
     if (pesan.peran === "anda") {
       html += `
         <div class="gelembung anda">
@@ -295,17 +330,33 @@ function renderObrolan() {
           ${escapeHtml(pesan.teks)}
         </div>`;
     } else {
+      const labelSkor = pesan.skor
+        ? ` <span class="label-skor">skor mutu ${pesan.skor}/100</span>`
+        : "";
+      const badgeRevisi = pesan.revisi
+        ? `<span class="label-revisi">Perbaikan v${pesan.revisi}</span>`
+        : "";
+      const tombolPerbaiki = i === indeksHasilTerakhir && kar.status !== "sibuk"
+        ? `<button class="tombol-perbaiki" data-id="${kar.id}" title="Minta karyawan memperbaiki hasil ini (maksimal 3 kali)">Minta Perbaikan Hasil</button>`
+        : "";
       html += `
         <div class="gelembung karyawan">
-          <div class="label-pengirim">${kar.panggilan} - ${pesan.waktu}</div>
+          <div class="label-pengirim">${kar.panggilan} - ${pesan.waktu}${labelSkor} ${badgeRevisi}</div>
           ${pesan.teks ? escapeHtml(pesan.teks) : ""}
           ${pesan.hasil ? `<div class="hasil-kerja">${escapeHtml(pesan.hasil)}</div>` : ""}
           ${pesan.penutup ? escapeHtml(pesan.penutup) : ""}
           ${pesan.mesin ? `<div class="label-mesin">dikerjakan oleh: ${escapeHtml(pesan.mesin)}</div>` : ""}
+          ${tombolPerbaiki}
         </div>`;
     }
-  }
+  });
   $obrolan.innerHTML = html;
+  const $tombolPerbaiki = $obrolan.querySelector(".tombol-perbaiki");
+  if ($tombolPerbaiki) {
+    $tombolPerbaiki.addEventListener("click", () =>
+      mintaPerbaikan($tombolPerbaiki.dataset.id)
+    );
+  }
   $obrolan.scrollTop = $obrolan.scrollHeight;
 }
 
@@ -349,8 +400,8 @@ function renderStatistik() {
   const s = data.statistik;
   $statistik.innerHTML = `
     <div><div class="angka">${data.karyawan.length}</div><div class="label-stat">Karyawan</div></div>
-    <div><div class="angka">${s.tugas_berjalan}</div><div class="label-stat">Tugas Jalan</div></div>
     <div><div class="angka">${s.tugas_selesai}</div><div class="label-stat">Tugas Selesai</div></div>
+    <div><div class="angka">${s.perbaikan || 0}</div><div class="label-stat">Perbaikan</div></div>
     <div><div class="angka">${s.proyek_paralel || 0}</div><div class="label-stat">Proyek Paralel</div></div>`;
 }
 
