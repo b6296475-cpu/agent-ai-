@@ -562,60 +562,99 @@ body.mode-3d #tampilan-3d { display: flex; }
   transform: rotateX(var(--tilt, 58deg)) rotateZ(var(--rot, -32deg))
     scale3d(var(--zum, 0.68), var(--zum, 0.68), var(--zum, 0.68));
   border-radius: 18px;
-  border: 1px solid #35507c;
+  border: 1px solid #46618f;
   background:
-    radial-gradient(900px 620px at 50% 46%, rgba(56, 189, 248, 0.10), transparent 62%),
-    linear-gradient(135deg, rgba(56, 189, 248, 0.07), rgba(30, 41, 59, 0.18)),
-    repeating-linear-gradient(0deg, rgba(148, 163, 184, 0.08) 0 1px, transparent 1px 44px),
-    repeating-linear-gradient(90deg, rgba(148, 163, 184, 0.08) 0 1px, transparent 1px 44px),
-    #1e2a44;
+    /* kilau diagonal mengkilap di atas ubin */
+    linear-gradient(115deg, rgba(255, 255, 255, 0.09) 0 18%, transparent 32% 64%, rgba(255, 255, 255, 0.05) 78%),
+    /* cahaya langit-langit jatuh di tengah ruangan */
+    radial-gradient(900px 620px at 50% 46%, rgba(125, 211, 252, 0.14), transparent 62%),
+    /* papan ubin dua warna (checkerboard 44px) */
+    conic-gradient(#31527d 25%, #2a4770 0 50%, #31527d 0 75%, #2a4770 0) 0 0 / 88px 88px,
+    #2a4770;
   box-shadow:
     0 40px 90px rgba(2, 6, 23, 0.65),
-    0 0 0 6px rgba(56, 189, 248, 0.05),
-    0 0 44px rgba(56, 189, 248, 0.12);
+    0 0 0 6px rgba(56, 189, 248, 0.07),
+    0 0 56px rgba(56, 189, 248, 0.16);
+}
+/* bingkai lantai: garis aksen emas-teal mengelilingi pondasi */
+#lantai-3d::before {
+  content: "";
+  position: absolute;
+  inset: 10px;
+  border-radius: 12px;
+  border: 2px solid rgba(94, 234, 212, 0.28);
+  box-shadow:
+    inset 0 0 0 4px rgba(56, 189, 248, 0.10),
+    inset 0 0 0 5px rgba(148, 163, 184, 0.14);
+  transform: translateZ(0.2px);
+  pointer-events: none;
 }
 
-/* dinding kaca rendah di tepi lantai, dengan pemisah kaca (mullion) */
+/* dinding tinggi di tepi lantai: bawah panel solid (skirting warna aksen),
+   atas kaca dengan pantulan langit + pemisah kaca (mullion) */
 .dinding {
   position: absolute;
   background:
-    linear-gradient(180deg, rgba(186, 230, 253, 0.16), rgba(120, 150, 190, 0.10) 55%, rgba(51, 65, 85, 0.30)),
-    repeating-linear-gradient(90deg, rgba(148, 163, 184, 0.16) 0 2px, transparent 2px 64px),
-    linear-gradient(180deg, rgba(120, 150, 190, 0.30), rgba(51, 65, 85, 0.22));
-  border: 1px solid rgba(125, 155, 195, 0.5);
+    /* pantulan langit pada bagian kaca atas */
+    linear-gradient(180deg, rgba(186, 230, 253, 0.30), rgba(120, 170, 220, 0.14) 42%, transparent 60%),
+    /* panel solid di bawah (dado) dengan warna aksen */
+    linear-gradient(180deg, transparent 0 58%, rgba(45, 80, 130, 0.92) 58% 92%, rgba(30, 56, 96, 0.95) 92%),
+    repeating-linear-gradient(90deg, rgba(148, 163, 184, 0.20) 0 2px, transparent 2px 64px),
+    linear-gradient(180deg, rgba(120, 150, 190, 0.24), rgba(51, 65, 85, 0.30));
+  border: 1px solid rgba(125, 155, 195, 0.55);
   backface-visibility: visible;
-  box-shadow: inset 0 0 30px rgba(56, 189, 248, 0.10);
+  box-shadow:
+    inset 0 0 30px rgba(56, 189, 248, 0.14),
+    inset 0 -14px 22px rgba(2, 6, 23, 0.35);
+}
+/* garis lampu LED hangat di puncak dinding */
+.dinding::after {
+  content: "";
+  position: absolute;
+  left: 0; right: 0; top: 2px; height: 4px;
+  background: linear-gradient(180deg, rgba(254, 243, 199, 0.85), rgba(250, 220, 130, 0.25));
+  border-radius: 3px;
+  opacity: 0.8;
 }
 /* dinding utara: pantulan langit agar ruangan terasa terang */
 .d-utara {
-  left: 0; top: 0; width: 1320px; height: 56px;
+  left: 0; top: 0; width: 1320px; height: 118px;
   transform-origin: top; transform: rotateX(90deg);
   background:
-    linear-gradient(180deg, rgba(125, 211, 252, 0.30), rgba(56, 189, 248, 0.10) 55%, rgba(30, 58, 95, 0.34)),
-    repeating-linear-gradient(90deg, rgba(148, 163, 184, 0.20) 0 2px, transparent 2px 64px);
+    linear-gradient(180deg, rgba(125, 211, 252, 0.34), rgba(56, 189, 248, 0.12) 45%, transparent 60%),
+    linear-gradient(180deg, transparent 0 62%, rgba(45, 80, 130, 0.94) 62% 94%, rgba(30, 56, 96, 0.96) 94%),
+    repeating-linear-gradient(90deg, rgba(148, 163, 184, 0.22) 0 2px, transparent 2px 64px);
 }
 .d-selatan { left: 0; top: 804px; width: 1320px; height: 56px; transform-origin: bottom; transform: rotateX(-90deg); }
 .d-timur {
-  left: 1264px; top: 0; width: 56px; height: 860px;
+  left: 1202px; top: 0; width: 118px; height: 860px;
   transform-origin: right; transform: rotateY(90deg);
   background:
-    linear-gradient(180deg, rgba(186, 230, 253, 0.14), rgba(51, 65, 85, 0.30)),
-    repeating-linear-gradient(0deg, rgba(148, 163, 184, 0.16) 0 2px, transparent 2px 64px);
+    linear-gradient(180deg, rgba(186, 230, 253, 0.20), rgba(51, 65, 85, 0.30)),
+    repeating-linear-gradient(0deg, rgba(148, 163, 184, 0.18) 0 2px, transparent 2px 64px);
 }
 .d-barat {
-  left: 0; top: 0; width: 56px; height: 860px;
+  left: 0; top: 0; width: 118px; height: 860px;
   transform-origin: left; transform: rotateY(-90deg);
   background:
-    linear-gradient(180deg, rgba(186, 230, 253, 0.14), rgba(51, 65, 85, 0.30)),
-    repeating-linear-gradient(0deg, rgba(148, 163, 184, 0.16) 0 2px, transparent 2px 64px);
+    linear-gradient(180deg, rgba(186, 230, 253, 0.20), rgba(51, 65, 85, 0.30)),
+    repeating-linear-gradient(0deg, rgba(148, 163, 184, 0.18) 0 2px, transparent 2px 64px);
 }
 
-/* zona divisi */
+/* zona divisi: platform bercahaya dengan tepi warna divisi */
 .zona-3d {
   position: absolute;
-  border: 1px dashed;
+  border: 2px solid;
   border-radius: 14px;
   transform-style: preserve-3d;
+  box-shadow:
+    inset 0 0 26px rgba(255, 255, 255, 0.05),
+    0 0 22px rgba(56, 189, 248, 0.22),
+    0 16px 34px -14px rgba(56, 189, 248, 0.45);
+  box-shadow:
+    inset 0 0 26px rgba(255, 255, 255, 0.05),
+    0 0 22px color-mix(in srgb, var(--warna-zona, #38bdf8) 26%, transparent),
+    0 16px 34px -14px color-mix(in srgb, var(--warna-zona, #38bdf8) 55%, transparent);
 }
 .zona-label {
   position: absolute;
@@ -641,7 +680,7 @@ body.mode-3d #tampilan-3d { display: flex; }
 .zona-label.lobi { color: var(--teks-redup); border-color: rgba(148, 163, 184, 0.4); }
 .zona-lobi { border-color: rgba(148, 163, 184, 0.3); background: rgba(148, 163, 184, 0.05); }
 
-/* meja resepsionis di lobi */
+/* meja resepsionis premium di lobi: kaunter kayu dengan panel aksen */
 .bangku-lobi {
   position: absolute;
   left: 24px;
@@ -654,25 +693,38 @@ body.mode-3d #tampilan-3d { display: flex; }
 .bl-atas {
   left: 0; top: 0; width: 150px; height: 64px;
   transform: translateZ(26px);
-  background: linear-gradient(160deg, #46587a, #354765);
-  border: 1px solid rgba(120, 140, 170, 0.55);
+  background: linear-gradient(160deg, #0e7490, #155e75 60%, #164e63);
+  border: 1px solid rgba(103, 232, 249, 0.55);
   border-radius: 6px;
+  box-shadow:
+    inset 0 2px 0 rgba(165, 243, 252, 0.35),
+    0 6px 16px rgba(2, 6, 23, 0.45);
 }
 .bl-depan {
   left: 0; top: 64px; width: 150px; height: 26px;
   transform-origin: top; transform: rotateX(90deg);
-  background: linear-gradient(180deg, #2c3b56, #22304a);
-  border: 1px solid rgba(90, 110, 140, 0.5);
+  background:
+    repeating-linear-gradient(90deg, rgba(165, 243, 252, 0.12) 0 8px, transparent 8px 26px),
+    linear-gradient(180deg, #0e7490, #164e63);
+  border: 1px solid rgba(103, 232, 249, 0.4);
 }
+/* karpet merah tamu dari pintu masuk menuju resepsionis */
 .karpet-lobi {
   position: absolute;
-  left: 190px;
-  top: 84px;
-  width: 100px;
-  height: 80px;
-  border-radius: 12px;
-  border: 1px dashed rgba(148, 163, 184, 0.3);
-  background: repeating-linear-gradient(45deg, rgba(148,163,184,.08) 0 8px, transparent 8px 16px);
+  left: 148px;
+  top: 168px;
+  width: 52px;
+  height: 184px;
+  border-radius: 8px;
+  border: 1px solid rgba(252, 211, 77, 0.55);
+  background:
+    linear-gradient(180deg, transparent 0 4px, rgba(252, 211, 77, 0.5) 4px 6px, transparent 6px),
+    linear-gradient(0deg, transparent 0 4px, rgba(252, 211, 77, 0.5) 4px 6px, transparent 6px),
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.10) 0 10px, transparent 10px 20px),
+    linear-gradient(160deg, #b91c1c, #7f1d1d);
+  box-shadow:
+    0 0 20px rgba(185, 28, 28, 0.35),
+    inset 0 0 16px rgba(0, 0, 0, 0.25);
   transform: translateZ(0.5px);
 }
 
@@ -682,18 +734,25 @@ body.mode-3d #tampilan-3d { display: flex; }
   position: absolute;
   left: 12px; top: 424px; width: 1296px; height: 40px;
   border-radius: 10px;
-  border: 1px solid rgba(148, 163, 184, 0.22);
+  border: 1px solid rgba(148, 163, 184, 0.30);
+  box-shadow:
+    inset 0 2px 0 rgba(94, 234, 212, 0.30),
+    inset 0 -2px 0 rgba(94, 234, 212, 0.30),
+    0 0 18px rgba(56, 189, 248, 0.10);
   background:
-    repeating-linear-gradient(90deg, rgba(148, 163, 184, 0.10) 0 26px, transparent 26px 52px),
-    linear-gradient(180deg, rgba(56, 189, 248, 0.10), rgba(56, 189, 248, 0.03));
+    repeating-linear-gradient(90deg, rgba(94, 234, 212, 0.16) 0 34px, transparent 34px 52px),
+    linear-gradient(180deg, rgba(56, 189, 248, 0.16), rgba(56, 189, 248, 0.06));
   transform: translateZ(0.3px);
 }
 .karpet-zona {
   position: absolute;
   left: 6px; top: 6px; right: 6px; bottom: 6px;
   border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.05);
-  background: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.025) 0 10px, transparent 10px 20px);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  background:
+    linear-gradient(135deg, var(--warna-zona, #38bdf8) 0%, transparent 55%),
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.035) 0 10px, transparent 10px 20px);
+  opacity: 0.9;
   transform: translateZ(0.2px);
 }
 .karpet-zona::before {
@@ -701,17 +760,30 @@ body.mode-3d #tampilan-3d { display: flex; }
   position: absolute;
   inset: 0;
   border-radius: 12px;
-  background: var(--warna-zona, #38bdf8);
-  opacity: 0.09;
+  background: radial-gradient(
+    120% 90% at 30% 20%,
+    color-mix(in srgb, var(--warna-zona, #38bdf8) 34%, transparent),
+    color-mix(in srgb, var(--warna-zona, #38bdf8) 10%, transparent) 62%,
+    transparent 88%
+  );
+}
+.karpet-zona::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border-radius: 9px;
+  border: 1px solid color-mix(in srgb, var(--warna-zona, #38bdf8) 34%, transparent);
+  pointer-events: none;
 }
 .karpet-zona span {
   position: absolute;
   right: 14px; bottom: 8px;
-  font-size: 34px;
+  font-size: 40px;
   font-weight: 800;
   letter-spacing: 2px;
   color: var(--warna-zona, #38bdf8);
-  opacity: 0.2;
+  opacity: 0.34;
+  text-shadow: 0 0 14px color-mix(in srgb, var(--warna-zona, #38bdf8) 60%, transparent);
 }
 
 /* lampu gantung: kolom cahaya lembut + kap lampu melayang di atas zona */
@@ -730,27 +802,34 @@ body.mode-3d #tampilan-3d { display: flex; }
 .lampu-gantung::before {
   content: "";
   position: absolute;
-  left: -52px; top: -52px; width: 104px; height: 104px;
+  left: -64px; top: -64px; width: 128px; height: 128px;
   border-radius: 50%;
-  background: var(--warna-zona, #38bdf8);
-  opacity: 0.13;
-  filter: blur(6px);
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--warna-zona, #38bdf8) 55%, white 8%),
+    color-mix(in srgb, var(--warna-zona, #38bdf8) 18%, transparent) 62%,
+    transparent 88%
+  );
+  opacity: 0.5;
+  filter: blur(7px);
   transform: translateZ(0.5px);
   animation: k3d-cahaya 4.5s ease-in-out infinite;
 }
 .lampu-gantung::after {
   content: "";
   position: absolute;
-  left: -16px; top: -10px; width: 32px; height: 14px;
-  border-radius: 4px 4px 9px 9px;
-  background: linear-gradient(180deg, #64748b, #334155);
-  border: 1px solid rgba(148, 163, 184, 0.6);
+  left: -18px; top: -11px; width: 36px; height: 16px;
+  border-radius: 5px 5px 10px 10px;
+  background: linear-gradient(180deg, #f8fafc, #475569 70%, #1e293b);
+  border: 1px solid rgba(226, 232, 240, 0.7);
   transform: translateZ(122px);
-  box-shadow: 0 6px 18px rgba(250, 240, 200, 0.30);
+  box-shadow:
+    0 10px 26px rgba(250, 240, 200, 0.55),
+    0 2px 8px rgba(250, 240, 200, 0.4);
 }
 @keyframes k3d-cahaya {
-  0%, 100% { opacity: 0.10; }
-  50% { opacity: 0.20; }
+  0%, 100% { opacity: 0.38; }
+  50% { opacity: 0.58; }
 }
 
 /* tanaman hias (billboard, selalu menghadap kamera) */
@@ -788,21 +867,22 @@ body.mode-3d #tampilan-3d { display: flex; }
 .tn-daun.d2 { left: 9px; bottom: 9px; height: 22px; }
 .tn-daun.d3 { left: 15px; bottom: 8px; transform: rotate(18deg); }
 
-/* papan nama kantor di lobi (billboard menghadap kamera) */
+/* papan nama kantor di lobi (billboard menghadap kamera, efek neon) */
 .papan-logo {
   position: absolute;
   left: 63px; top: 30px; width: 180px;
-  padding: 7px 10px 6px;
+  padding: 8px 10px 7px;
   text-align: center;
   border-radius: 10px;
-  background: linear-gradient(160deg, #1e3a5f, #0b1220);
-  border: 1px solid rgba(96, 165, 250, 0.55);
+  background: linear-gradient(160deg, #0f2a4d, #0b1220 70%);
+  border: 1px solid rgba(125, 211, 252, 0.75);
   transform-origin: center bottom;
   transform: translateZ(64px) rotateZ(calc(var(--rot, -32deg) * -1))
     rotateX(calc(var(--tilt, 58deg) * -1));
   box-shadow:
     0 8px 24px rgba(2, 6, 23, 0.6),
-    0 0 18px rgba(56, 189, 248, 0.25);
+    0 0 26px rgba(56, 189, 248, 0.45),
+    inset 0 0 14px rgba(56, 189, 248, 0.20);
 }
 .pl-teks {
   display: block;
@@ -899,21 +979,29 @@ body.mode-3d #tampilan-3d { display: flex; }
 .sk-cangkir.c1 { left: 44px; top: 12px; }
 .sk-cangkir.c2 { left: 58px; top: 20px; }
 
-/* pintu masuk di tepi selatan lobi */
+/* pintu masuk di tepi selatan lobi: bingkai kaca bercahaya dengan denyut */
 .pintu-masuk {
   position: absolute;
   left: 130px; top: 356px; width: 86px; height: 38px;
   border-radius: 8px;
-  border: 1.5px dashed rgba(52, 211, 153, 0.55);
-  background: rgba(52, 211, 153, 0.08);
+  border: 1.5px solid rgba(52, 211, 153, 0.75);
+  background: linear-gradient(180deg, rgba(52, 211, 153, 0.16), rgba(52, 211, 153, 0.06));
+  box-shadow:
+    0 0 18px rgba(52, 211, 153, 0.30),
+    inset 0 0 12px rgba(52, 211, 153, 0.18);
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 8px;
   font-weight: 800;
   letter-spacing: 1.6px;
-  color: rgba(110, 231, 183, 0.9);
+  color: rgba(110, 231, 183, 0.95);
   transform: translateZ(0.4px);
+  animation: k3d-pintu 3.2s ease-in-out infinite;
+}
+@keyframes k3d-pintu {
+  0%, 100% { box-shadow: 0 0 12px rgba(52, 211, 153, 0.22), inset 0 0 10px rgba(52, 211, 153, 0.14); }
+  50% { box-shadow: 0 0 24px rgba(52, 211, 153, 0.45), inset 0 0 16px rgba(52, 211, 153, 0.26); }
 }
 
 /* ---------- meja karyawan ---------- */
