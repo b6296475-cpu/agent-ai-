@@ -46,284 +46,369 @@ function inisial(nama) {
 }
 
 function cariTerpilih() {
-  return data ? data.karyawan.find((k) => k.id === terpilih) || null : null;
+  if (!data || !terpilih) return null;
+  return data.karyawan.find((k) => k.id === terpilih) || null;
 }
+
+// ------------------------------------------------ pengambilan data
 
 let timerStatus = null;
 
 function jadwalkanStatus() {
   if (timerStatus) clearTimeout(timerStatus);
-  timerStatus = setTimeout(muatStatus, 1500);
+  const adaSibuk = data && data.karyawan.some((kar) => kar.status === "sibuk");
+  timerStatus = setTimeout(muatStatus, adaSibuk ? 1000 : 2500);
 }
 
 async function muatStatus() {
   try {
-    const jawaban = await fetch("/api/status", { cache: "no-store" });
-    data = await jawaban.json();
+    const balasan = await fetch("/api/status");
+    data = await balasan.json();
+    document.getElementById("chip-server").textContent = "Server aktif";
+    isiPilihanDivisi();
     render();
-    bangunKantor3D();
-    perbarui3D();
   } catch (galat) {
     document.getElementById("chip-server").textContent = "Server terputus";
-    document.getElementById("chip-server").classList.remove("chip-hijau");
   }
   jadwalkanStatus();
 }
 
 function isiPilihanDivisi() {
   if (divisiSudahDiisi || !data) return;
-  divisiSudahDiisi = true;
-  const daftar = [...new Set(data.karyawan.map((k) => k.divisi))];
-  for (const nama of daftar) {
-    const opsi = document.createElement("option");
-    opsi.value = nama;
-    opsi.textContent = nama;
-    $pilihDivisi.appendChild(opsi);
+  for (const kar of data.karyawan) {
+    const sudah = Array.from($pilihDivisi.options).some((o) => o.value === kar.divisi);
+    if (!sudah) {
+      const opsi = document.createElement("option");
+      opsi.value = kar.divisi;
+      opsi.textContent = kar.divisi;
+      $pilihDivisi.appendChild(opsi);
+    }
   }
+  divisiSudahDiisi = true;
 }
 
 async function kirimPerintah() {
-  const kar = cariTerpilih();
   const teks = $input.value.trim();
-  if (!kar || !teks || mengirim) return;
+  $barisPesan.textContent = "";
+  if (!terpilih) {
+    $barisPesan.textContent = "Pilih karyawan terlebih dahulu.";
+    return;
+  }
+  if (!teks) return;
+
   mengirim = true;
   $tombolKirim.disabled = true;
-  $input.value = "";
-  tambahGelembungAnda(teks);
   try {
-    const jawaban = await fetch("/api/perintah", {
+    const balasan = await fetch("/api/perintah", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ karyawan_id: kar.id, teks }),
+      body: JSON.stringify({ karyawan_id: terpilih, teks }),
     });
-    const hasil = await jawaban.json();
-    if (!jawaban.ok || !hasil.ok) {
-      tambahPesan(hasil.pesan || "Perintah gagal diproses.", false);
+    const isi = await balasan.json();
+    if (!isi.ok) {
+      $barisPesan.textContent = isi.pesan || "Perintah gagal dikirim.";
+    } else {
+      $input.value = "";
+      await muatStatus();
     }
   } catch (galat) {
-    tambahPesan("Server tidak merespons. Coba lagi.", false);
+    $barisPesan.textContent = "Gagal menghubungi server.";
+  } finally {
+    mengirim = false;
+    $tombolKirim.disabled = false;
+    $input.focus();
   }
-  mengirim = false;
-  $tombolKirim.disabled = false;
-  await muatStatus();
-  renderObrolan();
 }
 
 async function kirimParalel() {
   const teks = $inputParalel.value.trim();
-  if (!teks || mengirim) return;
-  mengirim = true;
+  $barisPesan.textContent = "";
+  if (!teks) {
+    $barisPesan.textContent = "Tulis dulu perintah proyek paralelnya.";
+    return;
+  }
+
   $tombolParalel.disabled = true;
-  const divisi = $pilihDivisi.value;
-  tambahPesan("Menugaskan semua karyawan...", true);
   try {
-    const jawaban = await fetch("/api/paralel", {
+    const balasan = await fetch("/api/proyek-paralel", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ teks, divisi: divisi || null }),
+      body: JSON.stringify({ teks, divisi: $pilihDivisi.value }),
     });
-    const hasil = await jawaban.json();
-    if (!jawaban.ok || !hasil.ok) {
-      tambahPesan(hasil.pesan || "Proyek paralel gagal dimulai.", false);
+    const isi = await balasan.json();
+    if (!isi.ok) {
+      $barisPesan.textContent = isi.pesan || "Proyek paralel gagal dimulai.";
+    } else {
+      $barisPesan.textContent = isi.pesan || "Proyek paralel dimulai.";
+      $inputParalel.value = "";
+      await muatStatus();
     }
   } catch (galat) {
-    tambahPesan("Server tidak merespons. Coba lagi.", false);
+    $barisPesan.textContent = "Gagal menghubungi server.";
+  } finally {
+    $tombolParalel.disabled = false;
+    $inputParalel.focus();
   }
-  mengirim = false;
-  $tombolParalel.disabled = false;
-  await muatStatus();
 }
 
 async function ubahStatus(id, aksi) {
   try {
-    await fetch("/api/status-kerja", {
+    const balasan = await fetch(`/api/karyawan/${id}/status`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ karyawan_id: id, aksi }),
+      body: JSON.stringify({ aksi }),
     });
+    const isi = await balasan.json();
+    if (!isi.ok) $barisPesan.textContent = isi.pesan || "Aksi gagal.";
+    await muatStatus();
   } catch (galat) {
-    /* biarkan polling berikutnya memperbaiki tampilan */
+    $barisPesan.textContent = "Gagal menghubungi server.";
   }
-  await muatStatus();
-  renderObrolan();
 }
 
 async function mintaPerbaikan(id) {
-  if (mengirim) return;
-  mengirim = true;
-  const tombol = document.getElementById("tombol-perbaiki");
-  if (tombol) tombol.disabled = true;
-  tambahPesan("Meminta karyawan memperbaiki hasil kerjanya...", true);
+  // Minta karyawan memperbaiki hasil kerja terakhirnya (mode revisi).
+  $barisPesan.textContent = "";
   try {
-    const jawaban = await fetch("/api/perbaiki", {
+    const balasan = await fetch("/api/perbaiki", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ karyawan_id: id }),
     });
-    const hasil = await jawaban.json();
-    if (!jawaban.ok || !hasil.ok) {
-      tambahPesan(hasil.pesan || "Perbaikan gagal diminta.", false);
+    const isi = await balasan.json();
+    if (!isi.ok) {
+      $barisPesan.textContent = isi.pesan || "Permintaan perbaikan gagal.";
+    } else {
+      const kar = data && data.karyawan.find((k) => k.id === id);
+      $barisPesan.textContent = `${kar ? kar.panggilan : "Karyawan"} sedang memperbaiki hasil kerjanya (revisi v${isi.revisi}).`;
+      await muatStatus();
     }
   } catch (galat) {
-    tambahPesan("Server tidak merespons. Coba lagi.", false);
+    $barisPesan.textContent = "Gagal menghubungi server.";
   }
-  mengirim = false;
-  await muatStatus();
-  renderObrolan();
 }
 
+// --------------------------------------------------- bagian render
+
 function render() {
-  if (!data) return;
   renderMesin();
   renderKaryawan();
   renderKepalaObrolan();
   renderObrolan();
   renderLog();
   renderStatistik();
-  isiPilihanDivisi();
+  bangunKantor3D();
+  perbarui3D();
 }
 
 function renderMesin() {
-  if ($chipMesin && data.mesin) $chipMesin.textContent = "Mesin: " + data.mesin;
+  if (!data) return;
+  $chipMesin.textContent = "Mesin: " + data.mesin.label;
 }
 
 function renderKaryawan() {
+  if (!data) return;
   const kelompok = {};
   for (const kar of data.karyawan) {
     (kelompok[kar.divisi] = kelompok[kar.divisi] || []).push(kar);
   }
+  const urutanDivisi = [];
+  for (const kar of data.karyawan) {
+    if (!urutanDivisi.includes(kar.divisi)) urutanDivisi.push(kar.divisi);
+  }
+
   let html = "";
-  for (const divisi of Object.keys(kelompok)) {
-    html += `<div class="grup-divisi"><div class="nama-divisi">${escapeHtml(divisi)}</div>`;
+  for (const divisi of urutanDivisi) {
+    html += `<div class="grup-divisi"><div class="nama-divisi">${divisi}</div>`;
     for (const kar of kelompok[divisi]) {
       const aktif = kar.id === terpilih ? " terpilih" : "";
-      const sibuk = kar.status === "sibuk" ? " sibuk" : "";
-      const progres = kar.status === "sibuk" && kar.progres
-        ? `<div class="kerja-langsung"><div class="aktivitas">${escapeHtml(kar.aktivitas || "bekerja")}</div><div class="baris-progres"><div class="progres"><div class="progres-isi" style="width:${kar.progres}%"></div></div><span class="angka-progres">${kar.progres}%</span></div></div>`
+      const sibuk = kar.status === "sibuk";
+      const keahlian = escapeHtml("Keahlian: " + (kar.keahlian || []).join(", "));
+      const blokProgres = sibuk
+        ? `
+            <div class="kerja-langsung">
+              <div class="aktivitas">${escapeHtml(kar.aktivitas || "sedang bekerja")}</div>
+              <div class="baris-progres">
+                <div class="progres">
+                  <div class="progres-isi" style="width:${kar.progres || 0}%"></div>
+                </div>
+                <span class="angka-progres">${kar.progres || 0}%</span>
+              </div>
+            </div>`
         : "";
       html += `
-        <div class="kartu-karyawan${aktif}${sibuk}" data-id="${kar.id}">
-          <div class="avatar" style="background:${warnaAvatar(kar.nama)}">${escapeHtml(inisial(kar.nama))}</div>
+        <button class="kartu-karyawan${aktif}${sibuk ? " sibuk" : ""}" data-id="${kar.id}" title="${keahlian}">
+          <div class="avatar" style="background:${warnaAvatar(kar.nama)}">${inisial(kar.nama)}</div>
           <div class="info-karyawan">
-            <div class="nama">${escapeHtml(kar.nama)}</div>
-            <div class="jabatan">${escapeHtml(kar.jabatan)}</div>
-            ${progres}
+            <div class="nama">${kar.panggilan}</div>
+            <div class="jabatan">${kar.jabatan}</div>
+            ${blokProgres}
           </div>
           <span class="badan-status status-${kar.status}">${LABEL_STATUS[kar.status] || kar.status}</span>
-        </div>`;
+        </button>`;
     }
-    html += "</div>";
+    html += `</div>`;
   }
   $daftar.innerHTML = html;
-  for (const el of $daftar.querySelectorAll(".kartu-karyawan")) {
-    el.addEventListener("click", () => {
-      terpilih = el.dataset.id;
+  $daftar.querySelectorAll(".kartu-karyawan").forEach((tombol) => {
+    tombol.addEventListener("click", () => {
+      terpilih = tombol.dataset.id;
+      $barisPesan.textContent = "";
       render();
+      $input.focus();
     });
-  }
+  });
 }
 
 function renderKepalaObrolan() {
   const kar = cariTerpilih();
   if (!kar) {
-    $kepalaObrolan.innerHTML = `<div class="identitas"><div><div class="nama">Obrolan Kantor</div><div class="sub">Pilih karyawan untuk memberi perintah kerja</div></div></div>`;
+    $kepalaObrolan.innerHTML =
+      `<div class="identitas"><span class="sub" style="font-size:13px">Belum ada karyawan dipilih</span></div>`;
     $areaPerintah.style.display = "none";
     return;
   }
-  const skor = kar.skor_mutu_terakhir
-    ? `<span class="sub-mutu">Skor mutu terakhir: ${kar.skor_mutu_terakhir}/100${kar.revisi_ke ? ` - sudah diperbaiki ${kar.revisi_ke}x` : ""}</span>`
+  const tombol = kar.status === "istirahat"
+    ? `<button class="tombol-kecil" id="tombol-kembali">Panggil Kembali</button>`
+    : kar.status === "sibuk"
+      ? ""
+      : `<button class="tombol-kecil" id="tombol-istirahat">Kirim Istirahat</button>`;
+
+  const infoMutu = kar.skor_mutu
+    ? `<div class="sub sub-mutu">Skor mutu terakhir: ${kar.skor_mutu}/100${
+        kar.revisi_ke ? ` - sudah diperbaiki ${kar.revisi_ke}x` : ""
+      }</div>`
     : "";
+
   $kepalaObrolan.innerHTML = `
     <div class="identitas">
-      <div class="avatar" style="background:${warnaAvatar(kar.nama)}">${escapeHtml(inisial(kar.nama))}</div>
+      <div class="avatar" style="background:${warnaAvatar(kar.nama)}">${inisial(kar.nama)}</div>
       <div>
-        <div class="nama">${escapeHtml(kar.nama)}</div>
-        <div class="sub">${escapeHtml(kar.jabatan)} - ${escapeHtml(kar.divisi)} ${skor}</div>
+        <div class="nama">${kar.nama} <span class="badan-status status-${kar.status}">${LABEL_STATUS[kar.status] || kar.status}</span></div>
+        <div class="sub">${kar.jabatan} - ${kar.divisi} - ${kar.nip}</div>
+        ${kar.tugas_saat_ini ? `<div class="sub">${kar.tugas_saat_ini}</div>` : ""}
+        ${kar.status === "sibuk"
+          ? `<div class="sub sub-progres">Progres ${kar.progres || 0}% - ${kar.aktivitas || "sedang bekerja"}</div>`
+          : ""}
+        ${infoMutu}
       </div>
     </div>
-    <div class="aksi-status">
-      <button class="tombol-kecil" data-aksi="istirahat">Istirahat</button>
-      <button class="tombol-kecil" data-aksi="rapat">Rapat</button>
-      <button class="tombol-kecil" data-aksi="tersedia">Kerja Lagi</button>
-    </div>`;
+    <div class="aksi-status">${tombol}</div>`;
+
+  const $ist = document.getElementById("tombol-istirahat");
+  if ($ist) $ist.addEventListener("click", () => ubahStatus(kar.id, "istirahat"));
+  const $kmbl = document.getElementById("tombol-kembali");
+  if ($kmbl) $kmbl.addEventListener("click", () => ubahStatus(kar.id, "kembali"));
+
   $areaPerintah.style.display = "flex";
-  for (const tombol of $kepalaObrolan.querySelectorAll(".tombol-kecil")) {
-    tombol.addEventListener("click", () => ubahStatus(kar.id, tombol.dataset.aksi));
-  }
+  $input.placeholder = `Tulis perintah untuk ${kar.panggilan}...`;
+  $tombolKirim.disabled = kar.status === "sibuk";
 }
 
 function renderObrolan() {
   const kar = cariTerpilih();
   if (!kar) return;
-  const percakapan = kar.percakapan || [];
-  if (!percakapan.length) {
+  if (!kar.riwayat.length) {
     $obrolan.innerHTML = `
       <div class="kosong-obrolan">
-        <p class="judul-kosong">Belum ada percakapan dengan ${escapeHtml(kar.panggilan)}</p>
-        <p>Tulis perintah kerja di bawah, ${escapeHtml(kar.panggilan)} akan langsung mengerjakan.</p>
-        <p class="contoh">${escapeHtml(contohPerintah(kar.jabatan))}</p>
+        <p class="judul-kosong">${kar.panggilan} siap menerima perintah</p>
+        <p>Tulis perintah kerja di bawah, contoh:</p>
+        <p class="contoh">${contohPerintah(kar.jabatan)}</p>
       </div>`;
     return;
   }
+  // Cari posisi hasil kerja terakhir untuk menaruh tombol Minta Perbaikan.
+  let indeksHasilTerakhir = -1;
+  kar.riwayat.forEach((pesan, i) => {
+    if (pesan.peran === "karyawan" && pesan.hasil) indeksHasilTerakhir = i;
+  });
+
   let html = "";
-  for (const pesan of percakapan) {
-    if (pesan.dari === "anda") {
-      html += `<div class="gelembung anda"><div class="label-pengirim">Anda</div>${escapeHtml(pesan.teks)}</div>`;
+  kar.riwayat.forEach((pesan, i) => {
+    if (pesan.peran === "anda") {
+      html += `
+        <div class="gelembung anda">
+          <div class="label-pengirim">Anda - ${pesan.waktu}</div>
+          ${escapeHtml(pesan.teks)}
+        </div>`;
     } else {
-      const hasil = pesan.hasil
-        ? `<div class="hasil-kerja"><div class="baris-hasil"><span>${escapeHtml(pesan.hasil.judul)}</span><span class="label-skor">skor ${pesan.hasil.skor}/100</span></div><div class="isi-hasil">${escapeHtml(pesan.hasil.ringkasan)}</div>${pesan.hasil.catatan_perbaikan ? `<div class="label-revisi">Catatan perbaikan: ${escapeHtml(pesan.hasil.catatan_perbaikan)}</div>` : ""}${pesan.hasil.tinjauan ? `<div class="sub-tinjauan">${escapeHtml(pesan.hasil.tinjauan)}</div>` : ""}<div class="label-mesin">${escapeHtml(pesan.hasil.mesin || "")}</div></div>`
+      const labelSkor = pesan.skor
+        ? ` <span class="label-skor">skor mutu ${pesan.skor}/100</span>`
         : "";
-      html += `<div class="gelembung karyawan"><div class="label-pengirim">${escapeHtml(kar.panggilan)}</div>${escapeHtml(pesan.teks)}${hasil}</div>`;
+      const badgeRevisi = pesan.revisi
+        ? `<span class="label-revisi">Perbaikan v${pesan.revisi}</span>`
+        : "";
+      const tombolPerbaiki = i === indeksHasilTerakhir && kar.status !== "sibuk"
+        ? `<button class="tombol-perbaiki" data-id="${kar.id}" title="Minta karyawan memperbaiki hasil ini (maksimal 3 kali)">Minta Perbaikan Hasil</button>`
+        : "";
+      html += `
+        <div class="gelembung karyawan">
+          <div class="label-pengirim">${kar.panggilan} - ${pesan.waktu}${labelSkor} ${badgeRevisi}</div>
+          ${pesan.teks ? escapeHtml(pesan.teks) : ""}
+          ${pesan.hasil ? `<div class="hasil-kerja">${escapeHtml(pesan.hasil)}</div>` : ""}
+          ${pesan.penutup ? escapeHtml(pesan.penutup) : ""}
+          ${pesan.mesin ? `<div class="label-mesin">dikerjakan oleh: ${escapeHtml(pesan.mesin)}</div>` : ""}
+          ${tombolPerbaiki}
+        </div>`;
     }
-  }
+  });
   $obrolan.innerHTML = html;
-  $obrolan.scrollTop = $obrolan.scrollHeight;
-  const tombolPerbaiki = document.getElementById("tombol-perbaiki");
-  if (tombolPerbaiki) {
-    tombolPerbaiki.addEventListener("click", () => mintaPerbaikan(kar.id));
+  const $tombolPerbaiki = $obrolan.querySelector(".tombol-perbaiki");
+  if ($tombolPerbaiki) {
+    $tombolPerbaiki.addEventListener("click", () =>
+      mintaPerbaikan($tombolPerbaiki.dataset.id)
+    );
   }
+  $obrolan.scrollTop = $obrolan.scrollHeight;
 }
 
 function contohPerintah(jabatan) {
   const contoh = {
-    "Direktur": ""siapkan laporan evaluasi triwulan untuk rapat direksi"",
-    "Sekretaris Direksi": "" susun jadwal rapat koordinasi minggu depan"",
-    "Programmer Senior": "" buat kode fungsi validasi email"",
-    "Spesialis Keamanan Siber": "" audit akses user dan perbarui kebijakan kata sandi"",
-    "Desainer UI/UX": "" rancang alur checkout baru"",
-    "Desainer Grafis": "" buat poster kampanye media sosial"",
-    "Animator": "" buat animasi logo 5 detik"",
-    "Teknisi Jaringan": "" perbaiki wifi yang sering putus"",
-    "Akuntan": "" buat laporan arus kas bulan ini"",
-    "Staf Keuangan": "" buat faktur untuk klien PT Maju"",
-    "Manajer SDM": "" susun jadwal wawancara kandidat baru"",
-    "Staf SDM": "" buat kontrak kerja untuk karyawan baru"",
-    "Spesialis Marketing": "" susun rencana kampanye produk baru"",
-    "Admin Media Sosial": "" buat konten instagram seminggu"",
-    "Kepala Keamanan": "" laporkan hasil patroli malam"",
-    "Petugas Keamanan": "" catat jadwal shift keamanan pekan ini"",
+    "Direktur Utama": '"tentukan strategi kuartal depan"',
+    "Sekretaris Direksi": '"bagikan tugas hari ini sesuai keahlian dan kebutuhan"',
+    "Manajer TI": '"laporkan progres divisi TI"',
+    "Programmer Senior": '"buat kode fungsi hitung diskon"',
+    "Programmer Junior": '"perbaiki bug di laporan bulanan"',
+    "Desainer Grafis": '"desain logo produk baru"',
+    "Kepala Divisi Desain": '"susun panduan merek kantor"',
+    "Desainer UI/UX": '"desain wireframe halaman checkout"',
+    "Ilustrator": '"buat ilustrasi maskot kantor"',
+    "Editor Video & Motion": '"edit video profil kantor 60 detik"',
+    "IT Support": '"wifi di lantai satu lambat"',
+    "Manajer Keuangan": '"buat laporan keuangan hari ini"',
+    "Staf Keuangan": '"buat faktur untuk klien baru"',
+    "Manajer HRD": '"rekrut kandidat programmer junior"',
+    "Staf HRD": '"laporkan absensi hari ini"',
+    "Manajer Marketing": '"susun kampanye instagram bulan depan"',
+    "Staf Marketing": '"buat konten caption produk"',
+    "Petugas Keamanan": '"lapor hasil patroli malam"',
   };
-  return contoh[jabatan] || "" kerjakan tugas penting hari ini"";
+  return contoh[jabatan] || '"kerjakan tugas ini"';
 }
 
 function renderLog() {
-  const log = data.log || [];
-  $log.innerHTML = log
-    .map((baris) => `<li><span class="waktu-log">${escapeHtml(baris.waktu)}</span>${escapeHtml(baris.pesan)}</li>`)
+  if (!data) return;
+  const baris = data.log.slice().reverse();
+  $log.innerHTML = baris
+    .map(
+      (item) =>
+        `<li><span class="waktu-log">${item.waktu}</span>${escapeHtml(item.teks)}</li>`
+    )
     .join("");
 }
 
 function renderStatistik() {
-  const s = data.statistik || {};
+  if (!data) return;
+  const s = data.statistik;
   $statistik.innerHTML = `
-    <div><div class="angka">${s.tugas_berjalan || 0}</div><div class="label-stat">Tugas Berjalan</div></div>
-    <div><div class="angka">${s.tugas_selesai || 0}</div><div class="label-stat">Selesai</div></div>
+    <div><div class="angka">${data.karyawan.length}</div><div class="label-stat">Karyawan</div></div>
+    <div><div class="angka">${s.tugas_selesai}</div><div class="label-stat">Tugas Selesai</div></div>
     <div><div class="angka">${s.perbaikan || 0}</div><div class="label-stat">Perbaikan</div></div>
     <div><div class="angka">${s.proyek_paralel || 0}</div><div class="label-stat">Proyek Paralel</div></div>`;
 }
 
 function escapeHtml(teks) {
-  return String(teks ?? "")
+  return String(teks)
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;")
@@ -331,32 +416,30 @@ function escapeHtml(teks) {
     .replaceAll("'", "&#39;");
 }
 
-function tambahGelembungAnda(teks) {
-  const kar = cariTerpilih();
-  if (!kar) return;
-  kar.percakapan = kar.percakapan || [];
-  kar.percakapan.push({ dari: "anda", teks });
-  renderObrolan();
-}
-
-function tambahPesan(teks, baik) {
-  $barisPesan.innerHTML = `<span class="${baik ? "pesan-baik" : "pesan-buruk"}">${escapeHtml(teks)}</span>`;
-}
+// ----------------------------------------------------------- mulai
 
 $tombolKirim.addEventListener("click", kirimPerintah);
 $input.addEventListener("keydown", (kejadian) => {
   if (kejadian.key === "Enter") kirimPerintah();
 });
+
 $tombolParalel.addEventListener("click", kirimParalel);
 $inputParalel.addEventListener("keydown", (kejadian) => {
   if (kejadian.key === "Enter") kirimParalel();
 });
 
-// ================================================== KANTOR 3D
-// Denah 3D isometrik murni CSS: 7 zona divisi + lobi, meja tiap
-// karyawan, dan figur karakter yang selalu menghadap kamera
-// (billboard). Seluruhnya digambar dengan div + transform 3D,
-// tanpa pustaka eksternal, dan kamera bisa diputar/dimiringkan.
+muatStatus();
+
+setInterval(() => {
+  document.getElementById("jam").textContent = new Date().toLocaleTimeString("id-ID");
+}, 1000);
+
+// ================================================== TAMPILAN KANTOR 3D
+// Denah kantor dimensi tiga: setiap karyawan punya meja kerja di zona
+// divisinya masing-masing, dengan kartu melayang yang selalu menghadap
+// kamera dan berisi status, aktivitas, serta progres kerja langsung.
+// Dibangun murni dengan CSS 3D (tanpa pustaka eksternal) agar tetap
+// berjalan tanpa internet.
 
 const WARNA_DIVISI = {
   "Manajemen": "#c084fc",
@@ -814,10 +897,8 @@ function pasangKontrol3d() {
 // Setiap karyawan digambarkan sebagai figur 3D kecil dengan karakter
 // bebas: saat tidak diberi tugas mereka bergerak sendiri sesuai watak
 // masing-masing (keliling, mengobrol dengan rekan, minum kopi di lobi,
-// patroli keliling kantor, atau betah di meja). Begitu ada tugas,
-// mereka langsung bergegas kembali ke kursi dan mulai mengetik.
-// Watak datang dari field "karakter" di kantor/data_karyawan.py
-// lewat /api/status.
+// patroli keliling kantor, atau betah di meja). Watak datang dari
+// field "karakter" di kantor/data_karyawan.py lewat /api/status.
 
 const negara3d = {};      // id -> keadaan perilaku karakter
 const karakterEl = {};    // id -> elemen .kar3d
@@ -826,8 +907,8 @@ let animasi3dAktif = true;
 let penunjukRapat = 0;
 let batasZona = {};       // divisi -> kotak area jelajah
 let posisiMeja = {};      // id -> titik meja di lantai
-let titikRapat = [];      // kursi meja rapat bundar di lobi
-let titikSantai = [];     // karpet, resepsionis & sudut kopi lobi
+let titikRapat = [];      // sekitar bangku lobi
+let titikSantai = [];     // karpet & resepsionis lobi
 let jalurPatroli = [];    // rute patroli mengikuti dinding
 
 const OMONGAN_3D = {
@@ -955,8 +1036,6 @@ function lepasPasangan(id) {
   if (lain && lain.pasangan === id) {
     lain.pasangan = null;
     lain.sudahNgomong = false;
-    pasangKelasKarakter(n.pasangan, lain.fase === "ngobrol" ? "santai" : lain.fase);
-    lain.tahan = Math.min(lain.tahan || 0, 12);
   }
   n.pasangan = null;
   n.sudahNgomong = false;
@@ -1226,9 +1305,3 @@ function mulaiMesinKarakter() {
 }
 
 pasangKontrol3d();
-muatStatus();
-setInterval(function () {
-  const sekarang = new Date();
-  const el = document.getElementById("jam");
-  if (el) el.textContent = sekarang.toLocaleTimeString("id-ID", { hour12: false });
-}, 1000);
