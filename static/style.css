@@ -1455,6 +1455,50 @@ body.mode-3d #tampilan-3d { display: flex; }
 }
 .k-bubble.muncul { opacity: 1; }
 
+/* label nama + jabatan mengambang di atas kepala.
+   Berada di dalam .k-tubuh yang sudah berlawanan arah rotasi kamera
+   (rotateZ(-rot) rotateX(-tilt)), jadi label selalu menghadap penonton
+   seperti papan nama billboard, dan ikut berpindah saat karyawan jalan. */
+.k-label {
+  left: 50%;
+  bottom: 110px;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 180px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  padding: 4px 10px 5px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, rgba(8, 15, 31, 0.9), rgba(8, 15, 31, 0.74));
+  border: 1px solid color-mix(in srgb, var(--warna-divisi, #38bdf8) 55%, transparent);
+  box-shadow:
+    0 0 0 1px rgba(2, 6, 23, 0.45),
+    0 6px 16px rgba(2, 6, 23, 0.5),
+    0 0 16px color-mix(in srgb, var(--warna-divisi, #38bdf8) 32%, transparent);
+  text-align: center;
+  pointer-events: none;
+}
+.k-label .k-nama {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+  color: #f1f5f9;
+  line-height: 1.2;
+  text-shadow: 0 1px 3px rgba(2, 6, 23, 0.85);
+  white-space: nowrap;
+}
+.k-label .k-role {
+  font-size: 8.5px;
+  font-weight: 600;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--warna-divisi, #38bdf8) 72%, #ffffff);
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
 /* pose: santai berdiri (goyang pelan, sesekali melihat sekeliling) */
 .kar3d.santai .k-grafis { animation: k3d-goyang 3.2s ease-in-out infinite; }
 .kar3d.santai .k-kepala { animation: k3d-lihat 5s ease-in-out infinite; }
