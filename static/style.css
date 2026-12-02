@@ -951,6 +951,11 @@ body.mode-3d #tampilan-3d { display: flex; }
   background: var(--rambut, #2b2b2b);
   border-radius: 10px 10px 4px 4px;
 }
+.kar3d.r-cepak .k-rambut {
+  height: 9px;
+  top: 6px;
+  border-radius: 7px 7px 3px 3px;
+}
 .kar3d.r-ikal .k-rambut { height: 14px; border-radius: 12px 12px 10px 10px; }
 .kar3d.r-kuncir .k-rambut::after {
   content: "";
