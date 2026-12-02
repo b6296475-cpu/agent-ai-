@@ -536,8 +536,8 @@ function bangunKarakter3d(kar, warna) {
     .join("");
   return `
     <div class="kar3d ${t.model}"
-         style="--kulit:${t.kulit};--rambut:${t.rambut};--baju:${baju};--celana:${celana};--tinggi:${t.tinggi || 1}"
-         data-id="${kar.id}" title="${escapeHtml(kar.panggilan)} - karakter bebas">
+         style="--kulit:${t.kulit};--rambut:${t.rambut};--baju:${baju};--celana:${celana};--tinggi:${t.tinggi || 1};--warna-divisi:${warna}"
+         data-id="${kar.id}" title="${escapeHtml(kar.nama)} - ${escapeHtml(kar.jabatan)}">
       <div class="k-bayangan"></div>
       <div class="k-tubuh">
         <div class="k-arah">
@@ -552,9 +552,13 @@ function bangunKarakter3d(kar, warna) {
             ${aksesori}
           </div>
         </div>
-        <!-- gelembung di luar k-arah agar tidak ikut tercermin saat
+        <!-- gelembung dan label di luar k-arah agar tidak ikut tercermin saat
              karakter menghadap kiri (scaleX(-1)) -->
         <div class="k-bubble"></div>
+        <div class="k-label">
+          <span class="k-nama">${escapeHtml(kar.nama)}</span>
+          <span class="k-role">${escapeHtml(kar.jabatan)}</span>
+        </div>
       </div>
     </div>`;
 }
