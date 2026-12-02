@@ -489,6 +489,63 @@ function gantiMode(mode) {
   render();
 }
 
+// ------------------------------------------------- wajah karyawan 3D
+// Tampilan unik tiap karyawan: warna kulit, model rambut, baju, dan
+// aksesori berbeda, ditata sesuai jabatan dan kepribadiannya.
+const TAMPILAN_3D = {
+  budi:   { kulit: "#eec39a", rambut: "#2b2b2b", model: "r-cepak",       baju: "#1e3a5f", celana: "#1f2937", aksesori: ["a-dasi"],      tinggi: 1.06 },
+  sari:   { kulit: "#f2cba5", rambut: "#4a2c1a", model: "r-kuncir",      baju: "#6d28d9", aksesori: ["a-tas"],                          tinggi: 0.98 },
+  andi:   { kulit: "#e8b88a", rambut: "#1f2937", model: "r-cepak",       baju: "#2563eb", aksesori: ["a-kacamata", "a-dasi"],           tinggi: 1.03 },
+  rizky:  { kulit: "#f0c8a0", rambut: "#111827", model: "r-lurus",       baju: "#0ea5e9", aksesori: ["a-headset"],                      tinggi: 1.0 },
+  dewi:   { kulit: "#f3cfab", rambut: "#6b3410", model: "r-ikal",        baju: "#38bdf8", aksesori: [],                                 tinggi: 0.94 },
+  joko:   { kulit: "#d9a06b", rambut: "#3b3b3b", model: "r-bergelombang",baju: "#0891b2", aksesori: ["a-tas"],                          tinggi: 1.0 },
+  fajar:  { kulit: "#eec39a", rambut: "#2f2f2f", model: "r-ikal",        baju: "#ec4899", aksesori: ["a-kacamata"],                     tinggi: 0.99 },
+  gita:   { kulit: "#f2cba5", rambut: "#3d2314", model: "r-kuncir",      baju: "#be185d", aksesori: ["a-dasi"],                         tinggi: 1.01 },
+  raka:   { kulit: "#e8b88a", rambut: "#262626", model: "r-cepak",       baju: "#db2777", aksesori: ["a-kacamata"],                     tinggi: 0.97 },
+  melati: { kulit: "#f3cfab", rambut: "#8a4b20", model: "r-panjang",     baju: "#f472b6", aksesori: [],                                 tinggi: 0.95 },
+  danu:   { kulit: "#d19c6c", rambut: "#44403c", model: "r-bergelombang",baju: "#9d174d", aksesori: ["a-headset"],                      tinggi: 1.02 },
+  lina:   { kulit: "#eec39a", rambut: "#2a1a10", model: "r-kuncir",      baju: "#65a30d", aksesori: ["a-kacamata"],                     tinggi: 0.99 },
+  tono:   { kulit: "#e0ac7e", rambut: "#1f1f1f", model: "r-cepak",       baju: "#84cc16", aksesori: [],                                 tinggi: 1.0 },
+  maya:   { kulit: "#f2cba5", rambut: "#40251a", model: "r-ikal",        baju: "#10b981", aksesori: ["a-dasi"],                         tinggi: 0.98 },
+  agus:   { kulit: "#d9a06b", rambut: "#33261d", model: "r-lurus",       baju: "#34d399", aksesori: ["a-tas"],                          tinggi: 1.02 },
+  rina:   { kulit: "#f0c8a0", rambut: "#7a2d1e", model: "r-panjang",     baju: "#f59e0b", aksesori: ["a-hp"],                           tinggi: 1.0 },
+  sinta:  { kulit: "#f3cfab", rambut: "#5b3421", model: "r-kuncir",      baju: "#fbbf24", aksesori: ["a-hp"],                           tinggi: 0.95 },
+  udan:   { kulit: "#d19c6c", rambut: "#191919", model: "r-cepak",       baju: "#ea580c", celana: "#27272a", aksesori: ["a-topi"],      tinggi: 1.05 },
+};
+
+function bangunKarakter3d(kar, warna) {
+  const t = TAMPILAN_3D[kar.id] || {
+    kulit: "#eec39a", rambut: "#2b2b2b", model: "r-cepak",
+    baju: warna, aksesori: [], tinggi: 1,
+  };
+  const baju = t.baju || warna;
+  const celana = t.celana || "#26344d";
+  const aksesori = (t.aksesori || [])
+    .map((a) => `<div class="k-aksesori ${a}"></div>`)
+    .join("");
+  return `
+    <div class="kar3d ${t.model}"
+         style="--kulit:${t.kulit};--rambut:${t.rambut};--baju:${baju};--celana:${celana};--tinggi:${t.tinggi || 1}"
+         data-id="${kar.id}" title="${escapeHtml(kar.panggilan)} - karakter bebas">
+      <div class="k-bayangan"></div>
+      <div class="k-tubuh">
+        <div class="k-arah">
+          <div class="k-grafis">
+            <div class="k-kaki kiri"></div>
+            <div class="k-kaki kanan"></div>
+            <div class="k-badan"></div>
+            <div class="k-lengan kiri"></div>
+            <div class="k-lengan kanan"></div>
+            <div class="k-kepala"></div>
+            <div class="k-rambut"></div>
+            ${aksesori}
+            <div class="k-bubble"></div>
+          </div>
+        </div>
+      </div>
+    </div>`;
+}
+
 function bangunMeja3d(kar, x, y, warna) {
   return `
     <div class="meja" data-id="${kar.id}" data-status="tersedia"
@@ -500,6 +557,7 @@ function bangunMeja3d(kar, x, y, warna) {
       <div class="m-layar"></div>
       <div class="m-kursi"></div>
       <div class="m-sandaran"></div>
+      ${bangunKarakter3d(kar, warna)}
       <div class="m-kartu">
         <div class="mk-judul">
           <span class="mk-avatar" style="background:${warna}">${escapeHtml(inisial(kar.nama))}</span>
@@ -548,11 +606,30 @@ function bangunKantor3D() {
           <div class="bangku-lobi"><div class="bl-atas"></div><div class="bl-depan"></div></div>
           <div class="karpet-lobi"></div>
         </div>`;
+      // Titik kumpul rapat di sekitar bangku lobi + titik santai
+      // (karpet, resepsionis) untuk karakter yang sedang istirahat/kopi.
+      titikRapat = [
+        { x: zx + 56, y: zy + 96 },
+        { x: zx + 121, y: zy + 218 },
+        { x: zx + 196, y: zy + 102 },
+        { x: zx + 240, y: zy + 190 },
+      ];
+      titikSantai = [
+        { x: zx + zw - 100, y: zy + 155 },
+        { x: zx + 121, y: zy + 96 },
+        { x: zx + 70, y: zy + 250 },
+      ];
       return;
     }
 
     const warna = WARNA_DIVISI[nama] || "#94a3b8";
     const daftar = perDivisi[nama] || [];
+    batasZona[nama] = {
+      x0: kiri + 24,
+      y0: atas + 250,
+      x1: kiri + lebarSel - 24,
+      y1: atas + tinggiSel - 40,
+    };
     htmlZona += `
       <div class="zona-3d" style="left:${zx}px;top:${zy}px;width:${zw}px;height:${zh}px;background:${warna}12;border-color:${warna}44">
         <div class="zona-label" style="color:${warna};border-color:${warna}66">
@@ -563,6 +640,7 @@ function bangunKantor3D() {
     daftar.forEach((kar, urut) => {
       const mx = kiri + 58 + (urut % 2) * 150;
       const my = atas + 96 + Math.floor(urut / 2) * 112;
+      posisiMeja[kar.id] = { x: mx, y: my };
       htmlMeja += bangunMeja3d(kar, mx, my, warna);
     });
   });
@@ -574,7 +652,41 @@ function bangunKantor3D() {
     <div class="dinding d-barat"></div>
     ${htmlZona}
     ${htmlMeja}`;
+
+  // Kumpulkan elemen karakter dan siapkan keadaan perilaku awal:
+  // semua berdiri di kursi masing-masing sebelum mulai bergerak bebas.
+  for (const kar of data.karyawan) {
+    karakterEl[kar.id] = $lantai3d.querySelector(`.kar3d[data-id="${kar.id}"]`);
+    const m = posisiMeja[kar.id];
+    if (!m) continue;
+    const kursi = { x: m.x, y: m.y + 56 };
+    negara3d[kar.id] = {
+      pos: { ...kursi },
+      anchor: m,
+      target: { ...kursi },
+      fase: "santai",
+      faseTiba: "santai",
+      tahan: 20,
+      tahanTiba: 20,
+      pasangan: null,
+      sudahNgomong: false,
+      bubbleHingga: 0,
+      statusSinkron: "",
+      kecepatan: 1,
+      rame: 0.14,
+      profil: null,
+      patroliUrut: 0,
+    };
+    gambarPosisi(kar.id);
+  }
+  jalurPatroli = [
+    { x: 90, y: 90 },
+    { x: 1230, y: 90 },
+    { x: 1230, y: 770 },
+    { x: 90, y: 770 },
+  ];
   perbarui3D();
+  mulaiMesinKarakter();
 }
 
 function perbarui3D() {
@@ -605,6 +717,7 @@ function perbarui3D() {
     }
   }
   if ($barPilih3d) tampilkanBarPilih3d();
+  sinkronKarakter3d();
 }
 
 function tampilkanBarPilih3d() {
@@ -619,6 +732,7 @@ function tampilkanBarPilih3d() {
     <div class="bp-info">
       <div class="bp-nama">${escapeHtml(kar.nama)}</div>
       <div class="bp-sub">${escapeHtml(kar.jabatan)} - ${escapeHtml(kar.divisi)}</div>
+      <div class="bp-sub bp-karakter">Karakter bebas: ${escapeHtml(kar.karakter || "standar")}</div>
     </div>
     <button id="tombol-beri-perintah-3d" class="tombol-kecil">Beri Perintah</button>
     <button id="tombol-batal-3d" class="tombol-kecil">Batal Pilih</button>`;
@@ -671,6 +785,14 @@ function pasangKontrol3d() {
     terapkanSudut3d();
   });
 
+  const $btnAnimasi = document.getElementById("btn-3d-animasi");
+  if ($btnAnimasi) {
+    $btnAnimasi.addEventListener("click", () => {
+      animasi3dAktif = !animasi3dAktif;
+      $btnAnimasi.textContent = animasi3dAktif ? "Animasi: Hidup" : "Animasi: Mati";
+    });
+  }
+
   let seretAktif = false;
   let seretX = 0;
   let seretY = 0;
@@ -722,6 +844,374 @@ function pasangKontrol3d() {
     terpilih = meja.dataset.id;
     render();
   });
+}
+
+// ================================================== KARAKTER BEBAS 3D
+// Setiap karyawan digambarkan sebagai figur 3D kecil dengan karakter
+// bebas: saat tidak diberi tugas mereka bergerak sendiri sesuai watak
+// masing-masing (keliling, mengobrol dengan rekan, minum kopi di lobi,
+// patroli keliling kantor, atau betah di meja). Watak datang dari
+// field "karakter" di kantor/data_karyawan.py lewat /api/status.
+
+const negara3d = {};      // id -> keadaan perilaku karakter
+const karakterEl = {};    // id -> elemen .kar3d
+let mesinKarakterAktif = false;
+let animasi3dAktif = true;
+let penunjukRapat = 0;
+let batasZona = {};       // divisi -> kotak area jelajah
+let posisiMeja = {};      // id -> titik meja di lantai
+let titikRapat = [];      // sekitar bangku lobi
+let titikSantai = [];     // karpet & resepsionis lobi
+let jalurPatroli = [];    // rute patroli mengikuti dinding
+
+const OMONGAN_3D = {
+  budi: ["Ayo eksekusi cepat!", "Fokus ke hasil, tim.", "Keputusan jangan ditunda."],
+  sari: ["Jadwal hari ini sudah rapi.", "Catatan lengkap selalu bawa.", "Cek dulu kebutuhan tiap divisi."],
+  andi: ["Progres TI harus terukur.", "Tenggat itu nyata, ayo gerak.", "Hasil bicara lebih keras."],
+  rizky: ["Kode bersih dulu, baru push.", "Jangan lupa unit test.", "Refactor kecil hari ini."],
+  dewi: ["Wah, ada trik baru nih!", "Tulis dulu di catatanku.", "Boleh aku ikut belajar?"],
+  fajar: ["Komposisinya belum pas...", "Aksen ini lebih heroik.", "Grid-nya harus rapi."],
+  gita: ["Cek moodboard ini dulu.", "Visi visual kita konsisten ya.", "Tim desain, semangat!"],
+  raka: ["Tombol ini harus gampang diklik.", "Data pengguna tak pernah bohong.", "Alurnya bisa lebih pendek."],
+  melati: ["Maskotnya lucu banget kan?", "Sketsa dulu, warna menyusul.", "Ada cerita di tiap goresan."],
+  danu: ["Transisi 24 frame pas.", "Santai, timing-nya kubereskan.", "Render dulu, kopi dulu."],
+  joko: ["Coba restart dulu.", "Kabelnya kucek ulang.", "Wi-Fi lantai ini kuperbaiki ya."],
+  lina: ["Angkanya harus balance.", "Budget-nya dicek dulu.", "Tidak ada biaya tak terencana."],
+  tono: ["Faktur hari ini tuntas.", "Rekonsiliasi rapi selalu.", "Catat transaksi tepat hari."],
+  maya: ["Disiplin ya, jam sembilan mulai.", "Kandidat barunya menjanjikan.", "Budaya kerja kita jaga."],
+  agus: ["Kontraknya kusiapkan.", "Karyawan baru? Kubantu adaptasi.", "Absensi hari ini rapi."],
+  rina: ["Kampanye ini harus naik daun!", "Target pasar muda lagi naik.", "Ide besar butuh eksekusi cepat."],
+  sinta: ["Caption ini bikin berhenti scroll.", "DM klien sudah kubalas.", "Kontennya kuantar sore ini."],
+  udan: ["Patroli area timur aman.", "Semua terkendali.", "CCTV aktif, kondisi aman."],
+};
+
+const OMONGAN_RAPAT = [
+  "Ide bagus, kita coba!",
+  "Setuju dari saya.",
+  "Catat poin itu ya.",
+  "Kita putuskan sekarang.",
+];
+
+// Profil perilaku dari watak: bobot pilihan aktivitas + kecepatan jalan
+// + kecerewetan (rame). Kata kunci diurutkan dari yang paling khusus.
+function profilKarakter(teks) {
+  const t = (teks || "").toLowerCase();
+  if (t.includes("patroli"))
+    return { jalan: 0, obrol: 0, kopi: 0, meja: 0, patroli: true, kecepatan: 1.05, rame: 0.1 };
+  if (t.includes("cepat") || t.includes("energik"))
+    return { jalan: 5, obrol: 2, kopi: 1, meja: 1, kecepatan: 1.35, rame: 0.22 };
+  if (t.includes("santai"))
+    return { jalan: 2, obrol: 1, kopi: 3, meja: 3, kecepatan: 0.72, rame: 0.12 };
+  if (t.includes("mengecek"))
+    return { jalan: 5, obrol: 1, kopi: 0, meja: 2, kecepatan: 1.0, rame: 0.12 };
+  if (t.includes("mengobrol") || t.includes("bergaul") || t.includes("menyapa") ||
+      t.includes("ramah") || t.includes("bertanya") || t.includes("imaginatif"))
+    return { jalan: 3, obrol: 4, kopi: 1, meja: 1, kecepatan: 1.0, rame: 0.26 };
+  if (t.includes("keliling"))
+    return { jalan: 5, obrol: 2, kopi: 1, meja: 1, kecepatan: 1.05, rame: 0.15 };
+  if (t.includes("fokus") || t.includes("pendiam") || t.includes("teliti") ||
+      t.includes("perfeksionis") || t.includes("betah") || t.includes("rajin") || t.includes("tepat"))
+    return { jalan: 1, obrol: 1, kopi: 1, meja: 5, kecepatan: 0.9, rame: 0.08 };
+  return { jalan: 3, obrol: 2, kopi: 1, meja: 2, kecepatan: 1.0, rame: 0.14 };
+}
+
+function pilihAcak(daftar) {
+  return daftar.length
+    ? daftar[Math.floor(Math.random() * daftar.length)]
+    : null;
+}
+
+function bobotAcak(profil) {
+  const entri = [
+    ["jalan", profil.jalan],
+    ["obrol", profil.obrol],
+    ["kopi", profil.kopi],
+    ["meja", profil.meja],
+  ].filter((e) => e[1] > 0);
+  let undi = Math.random() * entri.reduce((a, e) => a + e[1], 0);
+  for (const [nama, bobot] of entri) {
+    undi -= bobot;
+    if (undi <= 0) return nama;
+  }
+  return "jalan";
+}
+
+function pasangKelasKarakter(id, fase) {
+  const el = karakterEl[id];
+  if (!el) return;
+  el.classList.remove("jalan", "kerja", "ngobrol", "santai", "duduk");
+  if (fase) el.classList.add(fase);
+}
+
+function gambarPosisi(id) {
+  const n = negara3d[id];
+  const el = karakterEl[id];
+  if (!n || !el) return;
+  el.style.left = (n.pos.x - n.anchor.x).toFixed(1) + "px";
+  el.style.top = (n.pos.y - n.anchor.y).toFixed(1) + "px";
+}
+
+function tampilkanBubble(id, teks, durasi) {
+  const el = karakterEl[id];
+  if (!el || !teks) return;
+  const b = el.querySelector(".k-bubble");
+  if (!b) return;
+  b.textContent = teks;
+  b.classList.add("muncul");
+  if (negara3d[id]) negara3d[id].bubbleHingga = Date.now() + (durasi || 3400);
+}
+
+function sembunyikanBubble(id) {
+  const el = karakterEl[id];
+  if (el) {
+    const b = el.querySelector(".k-bubble");
+    if (b) b.classList.remove("muncul");
+  }
+  if (negara3d[id]) negara3d[id].bubbleHingga = 0;
+}
+
+function lepasPasangan(id) {
+  const n = negara3d[id];
+  if (!n || !n.pasangan) return;
+  const lain = negara3d[n.pasangan];
+  if (lain && lain.pasangan === id) {
+    lain.pasangan = null;
+    lain.sudahNgomong = false;
+  }
+  n.pasangan = null;
+  n.sudahNgomong = false;
+}
+
+function titikJalan(divisi) {
+  const zon = batasZona[divisi];
+  const pilihan = [];
+  if (zon) {
+    pilihan.push({
+      x: zon.x0 + Math.random() * (zon.x1 - zon.x0),
+      y: zon.y0 + Math.random() * (zon.y1 - zon.y0),
+    });
+  }
+  if (titikSantai.length && Math.random() < 0.3) {
+    pilihan.push(pilihAcak(titikSantai));
+  }
+  // koridor tengah antar zona
+  pilihan.push({ x: 200 + Math.random() * 920, y: 640 + Math.random() * 180 });
+  return pilihAcak(pilihan) || { x: 660, y: 700 };
+}
+
+function pilihPasangan(kar) {
+  const kandidat = data.karyawan.filter(
+    (k) =>
+      k.id !== kar.id &&
+      k.status === "tersedia" &&
+      negara3d[k.id] &&
+      !negara3d[k.id].pasangan &&
+      negara3d[k.id].fase !== "jalan"
+  );
+  return kandidat.length ? pilihAcak(kandidat) : null;
+}
+
+// Pilih aktivitas bebas berikutnya sesuai watak karyawan.
+function putuskanPerilaku(kar) {
+  const n = negara3d[kar.id];
+  if (!n) return;
+  if (n.pasangan) return; // sedang mengobrol, biarkan selesai
+  if (!n.profil) {
+    n.profil = profilKarakter(kar.karakter);
+    n.kecepatan = n.profil.kecepatan;
+    n.rame = n.profil.rame;
+  }
+
+  // watak patroli: mengikuti rute mengelilingi kantor
+  if (n.profil.patroli && jalurPatroli.length) {
+    const urut = n.patroliUrut % jalurPatroli.length;
+    n.patroliUrut = urut + 1;
+    n.target = jalurPatroli[urut];
+    n.fase = "jalan";
+    n.faseTiba = "santai";
+    n.tahanTiba = 6;
+    pasangKelasKarakter(kar.id, "jalan");
+    return;
+  }
+
+  const pilihan = bobotAcak(n.profil);
+
+  if (pilihan === "obrol") {
+    const rekan = pilihPasangan(kar);
+    if (rekan) {
+      const nr = negara3d[rekan.id];
+      n.pasangan = rekan.id;
+      nr.pasangan = kar.id;
+      n.target = { x: nr.pos.x - 22, y: nr.pos.y + 10 };
+      nr.target = { x: n.pos.x + 22, y: n.pos.y - 10 };
+      n.fase = "jalan";
+      n.faseTiba = "ngobrol";
+      n.tahanTiba = 18;
+      nr.fase = "jalan";
+      nr.faseTiba = "ngobrol";
+      nr.tahanTiba = 18;
+      pasangKelasKarakter(kar.id, "jalan");
+      pasangKelasKarakter(rekan.id, "jalan");
+      return;
+    }
+    // tidak ada rekan kosong: lanjut jalan-jalan
+  }
+
+  if (pilihan === "kopi" && titikSantai.length) {
+    n.target = { ...pilihAcak(titikSantai) };
+    n.fase = "jalan";
+    n.faseTiba = "santai";
+    n.tahanTiba = 40 + Math.floor(Math.random() * 40);
+    pasangKelasKarakter(kar.id, "jalan");
+    return;
+  }
+
+  if (pilihan === "meja") {
+    n.target = { x: n.anchor.x, y: n.anchor.y + 56 };
+    n.fase = "jalan";
+    n.faseTiba = "santai";
+    n.tahanTiba = 40 + Math.floor(Math.random() * 50);
+    pasangKelasKarakter(kar.id, "jalan");
+    return;
+  }
+
+  // default: keliling di zonanya
+  n.target = titikJalan(kar.divisi);
+  n.fase = "jalan";
+  n.faseTiba = "santai";
+  n.tahanTiba = 25 + Math.floor(Math.random() * 45);
+  pasangKelasKarakter(kar.id, "jalan");
+}
+
+// Karakter tiba di tujuan: pasang pose sesuai fase yang dijanjikan.
+function tibaDiTarget(kar) {
+  const n = negara3d[kar.id];
+  if (!n) return;
+  n.fase = n.faseTiba || "santai";
+  pasangKelasKarakter(kar.id, n.fase);
+  n.tahan = n.tahanTiba || 30;
+
+  if (n.fase === "ngobrol") {
+    const nr = n.pasangan ? negara3d[n.pasangan] : null;
+    if (nr && nr.fase === "ngobrol" && !n.sudahNgomong) {
+      // keduanya sudah berhadapan: mulai percakapan
+      tampilkanBubble(kar.id, pilihAcak(OMONGAN_3D[kar.id] || OMONGAN_RAPAT), 3800);
+      tampilkanBubble(n.pasangan, pilihAcak(OMONGAN_3D[n.pasangan] || OMONGAN_RAPAT), 3800);
+      n.tahan = 42;
+      nr.tahan = 42;
+      n.sudahNgomong = true;
+      nr.sudahNgomong = true;
+    } else if (!nr) {
+      n.tahan = 20 + Math.floor(Math.random() * 20);
+    }
+  }
+
+  if (n.fase === "duduk" && Math.random() < 0.5) {
+    tampilkanBubble(kar.id, pilihAcak(OMONGAN_3D[kar.id] || OMONGAN_RAPAT), 3200);
+  }
+}
+
+// Sinkronkan status kerja karyawan (dari /api/status) ke perilaku
+// karakter: sibuk -> ke kursi dan mengetik, rapat -> ke lobi,
+// istirahat -> duduk santai, tersedia -> perilaku bebas sesuai watak.
+function sinkronKarakter3d() {
+  if (!data || !kantorTerbangun) return;
+  for (const kar of data.karyawan) {
+    const n = negara3d[kar.id];
+    if (!n || !karakterEl[kar.id]) continue;
+    if (n.statusSinkron === kar.status) continue;
+    n.statusSinkron = kar.status;
+    sembunyikanBubble(kar.id);
+    lepasPasangan(kar.id);
+    n.profil = profilKarakter(kar.karakter);
+    n.kecepatan = n.profil.kecepatan;
+    n.rame = n.profil.rame;
+
+    if (kar.status === "sibuk") {
+      n.target = { x: n.anchor.x, y: n.anchor.y + 56 };
+      n.fase = "jalan";
+      n.faseTiba = "kerja";
+      n.tahanTiba = 0;
+      pasangKelasKarakter(kar.id, "jalan");
+    } else if (kar.status === "rapat") {
+      n.target = { ...(titikRapat[penunjukRapat++ % Math.max(1, titikRapat.length)] || { x: 1120, y: 600 }) };
+      n.fase = "jalan";
+      n.faseTiba = "ngobrol";
+      n.tahanTiba = 0;
+      pasangKelasKarakter(kar.id, "jalan");
+    } else if (kar.status === "istirahat") {
+      n.target = { ...(pilihAcak(titikSantai) || { x: 1200, y: 600 }) };
+      n.fase = "jalan";
+      n.faseTiba = "duduk";
+      n.tahanTiba = 0;
+      pasangKelasKarakter(kar.id, "jalan");
+    } else {
+      putuskanPerilaku(kar);
+    }
+  }
+}
+
+// Satu langkah simulasi (dipanggil tiap 110 ms).
+function langkahKarakter3d() {
+  if (!animasi3dAktif || !kantorTerbangun || !data) return;
+  const kini = Date.now();
+  for (const kar of data.karyawan) {
+    const n = negara3d[kar.id];
+    const el = karakterEl[kar.id];
+    if (!n || !el) continue;
+    if (n.bubbleHingga && kini > n.bubbleHingga) sembunyikanBubble(kar.id);
+
+    if (n.fase === "jalan") {
+      const dx = n.target.x - n.pos.x;
+      const dy = n.target.y - n.pos.y;
+      const jarak = Math.hypot(dx, dy);
+      const langkah = 7 * (n.kecepatan || 1);
+      if (jarak <= langkah) {
+        n.pos = { x: n.target.x, y: n.target.y };
+        gambarPosisi(kar.id);
+        tibaDiTarget(kar);
+      } else {
+        n.pos.x += (dx / jarak) * langkah;
+        n.pos.y += (dy / jarak) * langkah;
+        if (Math.abs(dx) > 3) el.classList.toggle("hadap-kiri", dx < 0);
+        gambarPosisi(kar.id);
+      }
+      continue;
+    }
+
+    // fase diam: kerja / ngobrol / santai / duduk
+    if (n.tahan > 0) n.tahan--;
+    if (n.fase === "kerja") continue; // tetap bekerja sampai status berubah
+    if (n.tahan <= 0) {
+      lepasPasangan(kar.id);
+      if (n.statusSinkron === "tersedia") putuskanPerilaku(kar);
+      else n.tahan = 40; // rapat / istirahat tetap di tempat
+      continue;
+    }
+    if (n.fase === "ngobrol" && !n.pasangan && Math.random() < 0.02) {
+      tampilkanBubble(kar.id, pilihAcak(OMONGAN_RAPAT), 3000);
+    }
+    if (
+      (n.fase === "santai" || n.fase === "duduk") &&
+      Math.random() < (n.rame || 0.14) * 0.02
+    ) {
+      tampilkanBubble(kar.id, pilihAcak(OMONGAN_3D[kar.id] || OMONGAN_RAPAT), 3200);
+    }
+  }
+}
+
+function mulaiMesinKarakter() {
+  if (mesinKarakterAktif) return;
+  mesinKarakterAktif = true;
+  if (
+    window.matchMedia &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  ) {
+    animasi3dAktif = false;
+    const btn = document.getElementById("btn-3d-animasi");
+    if (btn) btn.textContent = "Animasi: Mati";
+  }
+  setInterval(langkahKarakter3d, 110);
 }
 
 pasangKontrol3d();
