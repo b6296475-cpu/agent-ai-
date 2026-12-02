@@ -46,369 +46,284 @@ function inisial(nama) {
 }
 
 function cariTerpilih() {
-  if (!data || !terpilih) return null;
-  return data.karyawan.find((k) => k.id === terpilih) || null;
+  return data ? data.karyawan.find((k) => k.id === terpilih) || null : null;
 }
-
-// ------------------------------------------------ pengambilan data
 
 let timerStatus = null;
 
 function jadwalkanStatus() {
   if (timerStatus) clearTimeout(timerStatus);
-  const adaSibuk = data && data.karyawan.some((kar) => kar.status === "sibuk");
-  timerStatus = setTimeout(muatStatus, adaSibuk ? 1000 : 2500);
+  timerStatus = setTimeout(muatStatus, 1500);
 }
 
 async function muatStatus() {
   try {
-    const balasan = await fetch("/api/status");
-    data = await balasan.json();
-    document.getElementById("chip-server").textContent = "Server aktif";
-    isiPilihanDivisi();
+    const jawaban = await fetch("/api/status", { cache: "no-store" });
+    data = await jawaban.json();
     render();
+    bangunKantor3D();
+    perbarui3D();
   } catch (galat) {
     document.getElementById("chip-server").textContent = "Server terputus";
+    document.getElementById("chip-server").classList.remove("chip-hijau");
   }
   jadwalkanStatus();
 }
 
 function isiPilihanDivisi() {
   if (divisiSudahDiisi || !data) return;
-  for (const kar of data.karyawan) {
-    const sudah = Array.from($pilihDivisi.options).some((o) => o.value === kar.divisi);
-    if (!sudah) {
-      const opsi = document.createElement("option");
-      opsi.value = kar.divisi;
-      opsi.textContent = kar.divisi;
-      $pilihDivisi.appendChild(opsi);
-    }
-  }
   divisiSudahDiisi = true;
+  const daftar = [...new Set(data.karyawan.map((k) => k.divisi))];
+  for (const nama of daftar) {
+    const opsi = document.createElement("option");
+    opsi.value = nama;
+    opsi.textContent = nama;
+    $pilihDivisi.appendChild(opsi);
+  }
 }
 
 async function kirimPerintah() {
+  const kar = cariTerpilih();
   const teks = $input.value.trim();
-  $barisPesan.textContent = "";
-  if (!terpilih) {
-    $barisPesan.textContent = "Pilih karyawan terlebih dahulu.";
-    return;
-  }
-  if (!teks) return;
-
+  if (!kar || !teks || mengirim) return;
   mengirim = true;
   $tombolKirim.disabled = true;
+  $input.value = "";
+  tambahGelembungAnda(teks);
   try {
-    const balasan = await fetch("/api/perintah", {
+    const jawaban = await fetch("/api/perintah", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ karyawan_id: terpilih, teks }),
+      body: JSON.stringify({ karyawan_id: kar.id, teks }),
     });
-    const isi = await balasan.json();
-    if (!isi.ok) {
-      $barisPesan.textContent = isi.pesan || "Perintah gagal dikirim.";
-    } else {
-      $input.value = "";
-      await muatStatus();
+    const hasil = await jawaban.json();
+    if (!jawaban.ok || !hasil.ok) {
+      tambahPesan(hasil.pesan || "Perintah gagal diproses.", false);
     }
   } catch (galat) {
-    $barisPesan.textContent = "Gagal menghubungi server.";
-  } finally {
-    mengirim = false;
-    $tombolKirim.disabled = false;
-    $input.focus();
+    tambahPesan("Server tidak merespons. Coba lagi.", false);
   }
+  mengirim = false;
+  $tombolKirim.disabled = false;
+  await muatStatus();
+  renderObrolan();
 }
 
 async function kirimParalel() {
   const teks = $inputParalel.value.trim();
-  $barisPesan.textContent = "";
-  if (!teks) {
-    $barisPesan.textContent = "Tulis dulu perintah proyek paralelnya.";
-    return;
-  }
-
+  if (!teks || mengirim) return;
+  mengirim = true;
   $tombolParalel.disabled = true;
+  const divisi = $pilihDivisi.value;
+  tambahPesan("Menugaskan semua karyawan...", true);
   try {
-    const balasan = await fetch("/api/proyek-paralel", {
+    const jawaban = await fetch("/api/paralel", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ teks, divisi: $pilihDivisi.value }),
+      body: JSON.stringify({ teks, divisi: divisi || null }),
     });
-    const isi = await balasan.json();
-    if (!isi.ok) {
-      $barisPesan.textContent = isi.pesan || "Proyek paralel gagal dimulai.";
-    } else {
-      $barisPesan.textContent = isi.pesan || "Proyek paralel dimulai.";
-      $inputParalel.value = "";
-      await muatStatus();
+    const hasil = await jawaban.json();
+    if (!jawaban.ok || !hasil.ok) {
+      tambahPesan(hasil.pesan || "Proyek paralel gagal dimulai.", false);
     }
   } catch (galat) {
-    $barisPesan.textContent = "Gagal menghubungi server.";
-  } finally {
-    $tombolParalel.disabled = false;
-    $inputParalel.focus();
+    tambahPesan("Server tidak merespons. Coba lagi.", false);
   }
+  mengirim = false;
+  $tombolParalel.disabled = false;
+  await muatStatus();
 }
 
 async function ubahStatus(id, aksi) {
   try {
-    const balasan = await fetch(`/api/karyawan/${id}/status`, {
+    await fetch("/api/status-kerja", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ aksi }),
+      body: JSON.stringify({ karyawan_id: id, aksi }),
     });
-    const isi = await balasan.json();
-    if (!isi.ok) $barisPesan.textContent = isi.pesan || "Aksi gagal.";
-    await muatStatus();
   } catch (galat) {
-    $barisPesan.textContent = "Gagal menghubungi server.";
+    /* biarkan polling berikutnya memperbaiki tampilan */
   }
+  await muatStatus();
+  renderObrolan();
 }
 
 async function mintaPerbaikan(id) {
-  // Minta karyawan memperbaiki hasil kerja terakhirnya (mode revisi).
-  $barisPesan.textContent = "";
+  if (mengirim) return;
+  mengirim = true;
+  const tombol = document.getElementById("tombol-perbaiki");
+  if (tombol) tombol.disabled = true;
+  tambahPesan("Meminta karyawan memperbaiki hasil kerjanya...", true);
   try {
-    const balasan = await fetch("/api/perbaiki", {
+    const jawaban = await fetch("/api/perbaiki", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ karyawan_id: id }),
     });
-    const isi = await balasan.json();
-    if (!isi.ok) {
-      $barisPesan.textContent = isi.pesan || "Permintaan perbaikan gagal.";
-    } else {
-      const kar = data && data.karyawan.find((k) => k.id === id);
-      $barisPesan.textContent = `${kar ? kar.panggilan : "Karyawan"} sedang memperbaiki hasil kerjanya (revisi v${isi.revisi}).`;
-      await muatStatus();
+    const hasil = await jawaban.json();
+    if (!jawaban.ok || !hasil.ok) {
+      tambahPesan(hasil.pesan || "Perbaikan gagal diminta.", false);
     }
   } catch (galat) {
-    $barisPesan.textContent = "Gagal menghubungi server.";
+    tambahPesan("Server tidak merespons. Coba lagi.", false);
   }
+  mengirim = false;
+  await muatStatus();
+  renderObrolan();
 }
 
-// --------------------------------------------------- bagian render
-
 function render() {
+  if (!data) return;
   renderMesin();
   renderKaryawan();
   renderKepalaObrolan();
   renderObrolan();
   renderLog();
   renderStatistik();
-  bangunKantor3D();
-  perbarui3D();
+  isiPilihanDivisi();
 }
 
 function renderMesin() {
-  if (!data) return;
-  $chipMesin.textContent = "Mesin: " + data.mesin.label;
+  if ($chipMesin && data.mesin) $chipMesin.textContent = "Mesin: " + data.mesin;
 }
 
 function renderKaryawan() {
-  if (!data) return;
   const kelompok = {};
   for (const kar of data.karyawan) {
     (kelompok[kar.divisi] = kelompok[kar.divisi] || []).push(kar);
   }
-  const urutanDivisi = [];
-  for (const kar of data.karyawan) {
-    if (!urutanDivisi.includes(kar.divisi)) urutanDivisi.push(kar.divisi);
-  }
-
   let html = "";
-  for (const divisi of urutanDivisi) {
-    html += `<div class="grup-divisi"><div class="nama-divisi">${divisi}</div>`;
+  for (const divisi of Object.keys(kelompok)) {
+    html += `<div class="grup-divisi"><div class="nama-divisi">${escapeHtml(divisi)}</div>`;
     for (const kar of kelompok[divisi]) {
       const aktif = kar.id === terpilih ? " terpilih" : "";
-      const sibuk = kar.status === "sibuk";
-      const keahlian = escapeHtml("Keahlian: " + (kar.keahlian || []).join(", "));
-      const blokProgres = sibuk
-        ? `
-            <div class="kerja-langsung">
-              <div class="aktivitas">${escapeHtml(kar.aktivitas || "sedang bekerja")}</div>
-              <div class="baris-progres">
-                <div class="progres">
-                  <div class="progres-isi" style="width:${kar.progres || 0}%"></div>
-                </div>
-                <span class="angka-progres">${kar.progres || 0}%</span>
-              </div>
-            </div>`
+      const sibuk = kar.status === "sibuk" ? " sibuk" : "";
+      const progres = kar.status === "sibuk" && kar.progres
+        ? `<div class="kerja-langsung"><div class="aktivitas">${escapeHtml(kar.aktivitas || "bekerja")}</div><div class="baris-progres"><div class="progres"><div class="progres-isi" style="width:${kar.progres}%"></div></div><span class="angka-progres">${kar.progres}%</span></div></div>`
         : "";
       html += `
-        <button class="kartu-karyawan${aktif}${sibuk ? " sibuk" : ""}" data-id="${kar.id}" title="${keahlian}">
-          <div class="avatar" style="background:${warnaAvatar(kar.nama)}">${inisial(kar.nama)}</div>
+        <div class="kartu-karyawan${aktif}${sibuk}" data-id="${kar.id}">
+          <div class="avatar" style="background:${warnaAvatar(kar.nama)}">${escapeHtml(inisial(kar.nama))}</div>
           <div class="info-karyawan">
-            <div class="nama">${kar.panggilan}</div>
-            <div class="jabatan">${kar.jabatan}</div>
-            ${blokProgres}
+            <div class="nama">${escapeHtml(kar.nama)}</div>
+            <div class="jabatan">${escapeHtml(kar.jabatan)}</div>
+            ${progres}
           </div>
           <span class="badan-status status-${kar.status}">${LABEL_STATUS[kar.status] || kar.status}</span>
-        </button>`;
+        </div>`;
     }
-    html += `</div>`;
+    html += "</div>";
   }
   $daftar.innerHTML = html;
-  $daftar.querySelectorAll(".kartu-karyawan").forEach((tombol) => {
-    tombol.addEventListener("click", () => {
-      terpilih = tombol.dataset.id;
-      $barisPesan.textContent = "";
+  for (const el of $daftar.querySelectorAll(".kartu-karyawan")) {
+    el.addEventListener("click", () => {
+      terpilih = el.dataset.id;
       render();
-      $input.focus();
     });
-  });
+  }
 }
 
 function renderKepalaObrolan() {
   const kar = cariTerpilih();
   if (!kar) {
-    $kepalaObrolan.innerHTML =
-      `<div class="identitas"><span class="sub" style="font-size:13px">Belum ada karyawan dipilih</span></div>`;
+    $kepalaObrolan.innerHTML = `<div class="identitas"><div><div class="nama">Obrolan Kantor</div><div class="sub">Pilih karyawan untuk memberi perintah kerja</div></div></div>`;
     $areaPerintah.style.display = "none";
     return;
   }
-  const tombol = kar.status === "istirahat"
-    ? `<button class="tombol-kecil" id="tombol-kembali">Panggil Kembali</button>`
-    : kar.status === "sibuk"
-      ? ""
-      : `<button class="tombol-kecil" id="tombol-istirahat">Kirim Istirahat</button>`;
-
-  const infoMutu = kar.skor_mutu
-    ? `<div class="sub sub-mutu">Skor mutu terakhir: ${kar.skor_mutu}/100${
-        kar.revisi_ke ? ` - sudah diperbaiki ${kar.revisi_ke}x` : ""
-      }</div>`
+  const skor = kar.skor_mutu_terakhir
+    ? `<span class="sub-mutu">Skor mutu terakhir: ${kar.skor_mutu_terakhir}/100${kar.revisi_ke ? ` - sudah diperbaiki ${kar.revisi_ke}x` : ""}</span>`
     : "";
-
   $kepalaObrolan.innerHTML = `
     <div class="identitas">
-      <div class="avatar" style="background:${warnaAvatar(kar.nama)}">${inisial(kar.nama)}</div>
+      <div class="avatar" style="background:${warnaAvatar(kar.nama)}">${escapeHtml(inisial(kar.nama))}</div>
       <div>
-        <div class="nama">${kar.nama} <span class="badan-status status-${kar.status}">${LABEL_STATUS[kar.status] || kar.status}</span></div>
-        <div class="sub">${kar.jabatan} - ${kar.divisi} - ${kar.nip}</div>
-        ${kar.tugas_saat_ini ? `<div class="sub">${kar.tugas_saat_ini}</div>` : ""}
-        ${kar.status === "sibuk"
-          ? `<div class="sub sub-progres">Progres ${kar.progres || 0}% - ${kar.aktivitas || "sedang bekerja"}</div>`
-          : ""}
-        ${infoMutu}
+        <div class="nama">${escapeHtml(kar.nama)}</div>
+        <div class="sub">${escapeHtml(kar.jabatan)} - ${escapeHtml(kar.divisi)} ${skor}</div>
       </div>
     </div>
-    <div class="aksi-status">${tombol}</div>`;
-
-  const $ist = document.getElementById("tombol-istirahat");
-  if ($ist) $ist.addEventListener("click", () => ubahStatus(kar.id, "istirahat"));
-  const $kmbl = document.getElementById("tombol-kembali");
-  if ($kmbl) $kmbl.addEventListener("click", () => ubahStatus(kar.id, "kembali"));
-
+    <div class="aksi-status">
+      <button class="tombol-kecil" data-aksi="istirahat">Istirahat</button>
+      <button class="tombol-kecil" data-aksi="rapat">Rapat</button>
+      <button class="tombol-kecil" data-aksi="tersedia">Kerja Lagi</button>
+    </div>`;
   $areaPerintah.style.display = "flex";
-  $input.placeholder = `Tulis perintah untuk ${kar.panggilan}...`;
-  $tombolKirim.disabled = kar.status === "sibuk";
+  for (const tombol of $kepalaObrolan.querySelectorAll(".tombol-kecil")) {
+    tombol.addEventListener("click", () => ubahStatus(kar.id, tombol.dataset.aksi));
+  }
 }
 
 function renderObrolan() {
   const kar = cariTerpilih();
   if (!kar) return;
-  if (!kar.riwayat.length) {
+  const percakapan = kar.percakapan || [];
+  if (!percakapan.length) {
     $obrolan.innerHTML = `
       <div class="kosong-obrolan">
-        <p class="judul-kosong">${kar.panggilan} siap menerima perintah</p>
-        <p>Tulis perintah kerja di bawah, contoh:</p>
-        <p class="contoh">${contohPerintah(kar.jabatan)}</p>
+        <p class="judul-kosong">Belum ada percakapan dengan ${escapeHtml(kar.panggilan)}</p>
+        <p>Tulis perintah kerja di bawah, ${escapeHtml(kar.panggilan)} akan langsung mengerjakan.</p>
+        <p class="contoh">${escapeHtml(contohPerintah(kar.jabatan))}</p>
       </div>`;
     return;
   }
-  // Cari posisi hasil kerja terakhir untuk menaruh tombol Minta Perbaikan.
-  let indeksHasilTerakhir = -1;
-  kar.riwayat.forEach((pesan, i) => {
-    if (pesan.peran === "karyawan" && pesan.hasil) indeksHasilTerakhir = i;
-  });
-
   let html = "";
-  kar.riwayat.forEach((pesan, i) => {
-    if (pesan.peran === "anda") {
-      html += `
-        <div class="gelembung anda">
-          <div class="label-pengirim">Anda - ${pesan.waktu}</div>
-          ${escapeHtml(pesan.teks)}
-        </div>`;
+  for (const pesan of percakapan) {
+    if (pesan.dari === "anda") {
+      html += `<div class="gelembung anda"><div class="label-pengirim">Anda</div>${escapeHtml(pesan.teks)}</div>`;
     } else {
-      const labelSkor = pesan.skor
-        ? ` <span class="label-skor">skor mutu ${pesan.skor}/100</span>`
+      const hasil = pesan.hasil
+        ? `<div class="hasil-kerja"><div class="baris-hasil"><span>${escapeHtml(pesan.hasil.judul)}</span><span class="label-skor">skor ${pesan.hasil.skor}/100</span></div><div class="isi-hasil">${escapeHtml(pesan.hasil.ringkasan)}</div>${pesan.hasil.catatan_perbaikan ? `<div class="label-revisi">Catatan perbaikan: ${escapeHtml(pesan.hasil.catatan_perbaikan)}</div>` : ""}${pesan.hasil.tinjauan ? `<div class="sub-tinjauan">${escapeHtml(pesan.hasil.tinjauan)}</div>` : ""}<div class="label-mesin">${escapeHtml(pesan.hasil.mesin || "")}</div></div>`
         : "";
-      const badgeRevisi = pesan.revisi
-        ? `<span class="label-revisi">Perbaikan v${pesan.revisi}</span>`
-        : "";
-      const tombolPerbaiki = i === indeksHasilTerakhir && kar.status !== "sibuk"
-        ? `<button class="tombol-perbaiki" data-id="${kar.id}" title="Minta karyawan memperbaiki hasil ini (maksimal 3 kali)">Minta Perbaikan Hasil</button>`
-        : "";
-      html += `
-        <div class="gelembung karyawan">
-          <div class="label-pengirim">${kar.panggilan} - ${pesan.waktu}${labelSkor} ${badgeRevisi}</div>
-          ${pesan.teks ? escapeHtml(pesan.teks) : ""}
-          ${pesan.hasil ? `<div class="hasil-kerja">${escapeHtml(pesan.hasil)}</div>` : ""}
-          ${pesan.penutup ? escapeHtml(pesan.penutup) : ""}
-          ${pesan.mesin ? `<div class="label-mesin">dikerjakan oleh: ${escapeHtml(pesan.mesin)}</div>` : ""}
-          ${tombolPerbaiki}
-        </div>`;
+      html += `<div class="gelembung karyawan"><div class="label-pengirim">${escapeHtml(kar.panggilan)}</div>${escapeHtml(pesan.teks)}${hasil}</div>`;
     }
-  });
-  $obrolan.innerHTML = html;
-  const $tombolPerbaiki = $obrolan.querySelector(".tombol-perbaiki");
-  if ($tombolPerbaiki) {
-    $tombolPerbaiki.addEventListener("click", () =>
-      mintaPerbaikan($tombolPerbaiki.dataset.id)
-    );
   }
+  $obrolan.innerHTML = html;
   $obrolan.scrollTop = $obrolan.scrollHeight;
+  const tombolPerbaiki = document.getElementById("tombol-perbaiki");
+  if (tombolPerbaiki) {
+    tombolPerbaiki.addEventListener("click", () => mintaPerbaikan(kar.id));
+  }
 }
 
 function contohPerintah(jabatan) {
   const contoh = {
-    "Direktur Utama": '"tentukan strategi kuartal depan"',
-    "Sekretaris Direksi": '"bagikan tugas hari ini sesuai keahlian dan kebutuhan"',
-    "Manajer TI": '"laporkan progres divisi TI"',
-    "Programmer Senior": '"buat kode fungsi hitung diskon"',
-    "Programmer Junior": '"perbaiki bug di laporan bulanan"',
-    "Desainer Grafis": '"desain logo produk baru"',
-    "Kepala Divisi Desain": '"susun panduan merek kantor"',
-    "Desainer UI/UX": '"desain wireframe halaman checkout"',
-    "Ilustrator": '"buat ilustrasi maskot kantor"',
-    "Editor Video & Motion": '"edit video profil kantor 60 detik"',
-    "IT Support": '"wifi di lantai satu lambat"',
-    "Manajer Keuangan": '"buat laporan keuangan hari ini"',
-    "Staf Keuangan": '"buat faktur untuk klien baru"',
-    "Manajer HRD": '"rekrut kandidat programmer junior"',
-    "Staf HRD": '"laporkan absensi hari ini"',
-    "Manajer Marketing": '"susun kampanye instagram bulan depan"',
-    "Staf Marketing": '"buat konten caption produk"',
-    "Petugas Keamanan": '"lapor hasil patroli malam"',
+    "Direktur": ""siapkan laporan evaluasi triwulan untuk rapat direksi"",
+    "Sekretaris Direksi": "" susun jadwal rapat koordinasi minggu depan"",
+    "Programmer Senior": "" buat kode fungsi validasi email"",
+    "Spesialis Keamanan Siber": "" audit akses user dan perbarui kebijakan kata sandi"",
+    "Desainer UI/UX": "" rancang alur checkout baru"",
+    "Desainer Grafis": "" buat poster kampanye media sosial"",
+    "Animator": "" buat animasi logo 5 detik"",
+    "Teknisi Jaringan": "" perbaiki wifi yang sering putus"",
+    "Akuntan": "" buat laporan arus kas bulan ini"",
+    "Staf Keuangan": "" buat faktur untuk klien PT Maju"",
+    "Manajer SDM": "" susun jadwal wawancara kandidat baru"",
+    "Staf SDM": "" buat kontrak kerja untuk karyawan baru"",
+    "Spesialis Marketing": "" susun rencana kampanye produk baru"",
+    "Admin Media Sosial": "" buat konten instagram seminggu"",
+    "Kepala Keamanan": "" laporkan hasil patroli malam"",
+    "Petugas Keamanan": "" catat jadwal shift keamanan pekan ini"",
   };
-  return contoh[jabatan] || '"kerjakan tugas ini"';
+  return contoh[jabatan] || "" kerjakan tugas penting hari ini"";
 }
 
 function renderLog() {
-  if (!data) return;
-  const baris = data.log.slice().reverse();
-  $log.innerHTML = baris
-    .map(
-      (item) =>
-        `<li><span class="waktu-log">${item.waktu}</span>${escapeHtml(item.teks)}</li>`
-    )
+  const log = data.log || [];
+  $log.innerHTML = log
+    .map((baris) => `<li><span class="waktu-log">${escapeHtml(baris.waktu)}</span>${escapeHtml(baris.pesan)}</li>`)
     .join("");
 }
 
 function renderStatistik() {
-  if (!data) return;
-  const s = data.statistik;
+  const s = data.statistik || {};
   $statistik.innerHTML = `
-    <div><div class="angka">${data.karyawan.length}</div><div class="label-stat">Karyawan</div></div>
-    <div><div class="angka">${s.tugas_selesai}</div><div class="label-stat">Tugas Selesai</div></div>
+    <div><div class="angka">${s.tugas_berjalan || 0}</div><div class="label-stat">Tugas Berjalan</div></div>
+    <div><div class="angka">${s.tugas_selesai || 0}</div><div class="label-stat">Selesai</div></div>
     <div><div class="angka">${s.perbaikan || 0}</div><div class="label-stat">Perbaikan</div></div>
     <div><div class="angka">${s.proyek_paralel || 0}</div><div class="label-stat">Proyek Paralel</div></div>`;
 }
 
 function escapeHtml(teks) {
-  return String(teks)
+  return String(teks ?? "")
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;")
@@ -416,30 +331,32 @@ function escapeHtml(teks) {
     .replaceAll("'", "&#39;");
 }
 
-// ----------------------------------------------------------- mulai
+function tambahGelembungAnda(teks) {
+  const kar = cariTerpilih();
+  if (!kar) return;
+  kar.percakapan = kar.percakapan || [];
+  kar.percakapan.push({ dari: "anda", teks });
+  renderObrolan();
+}
+
+function tambahPesan(teks, baik) {
+  $barisPesan.innerHTML = `<span class="${baik ? "pesan-baik" : "pesan-buruk"}">${escapeHtml(teks)}</span>`;
+}
 
 $tombolKirim.addEventListener("click", kirimPerintah);
 $input.addEventListener("keydown", (kejadian) => {
   if (kejadian.key === "Enter") kirimPerintah();
 });
-
 $tombolParalel.addEventListener("click", kirimParalel);
 $inputParalel.addEventListener("keydown", (kejadian) => {
   if (kejadian.key === "Enter") kirimParalel();
 });
 
-muatStatus();
-
-setInterval(() => {
-  document.getElementById("jam").textContent = new Date().toLocaleTimeString("id-ID");
-}, 1000);
-
-// ================================================== TAMPILAN KANTOR 3D
-// Denah kantor dimensi tiga: setiap karyawan punya meja kerja di zona
-// divisinya masing-masing, dengan kartu melayang yang selalu menghadap
-// kamera dan berisi status, aktivitas, serta progres kerja langsung.
-// Dibangun murni dengan CSS 3D (tanpa pustaka eksternal) agar tetap
-// berjalan tanpa internet.
+// ================================================== KANTOR 3D
+// Denah 3D isometrik murni CSS: 7 zona divisi + lobi, meja tiap
+// karyawan, dan figur karakter yang selalu menghadap kamera
+// (billboard). Seluruhnya digambar dengan div + transform 3D,
+// tanpa pustaka eksternal, dan kamera bisa diputar/dimiringkan.
 
 const WARNA_DIVISI = {
   "Manajemen": "#c084fc",
@@ -449,6 +366,17 @@ const WARNA_DIVISI = {
   "SDM": "#34d399",
   "Marketing": "#fbbf24",
   "Keamanan": "#fb923c",
+};
+
+// Singkatan divisi untuk watermark karpet tiap zona.
+const SINGKATAN_DIVISI = {
+  "Manajemen": "MNJ",
+  "Teknologi Informasi": "TI",
+  "Desain": "DSN",
+  "Keuangan": "KEU",
+  "SDM": "SDM",
+  "Marketing": "MKT",
+  "Keamanan": "KAM",
 };
 
 // Susunan sel denah 4x2: 7 divisi + 1 lobi.
@@ -539,9 +467,11 @@ function bangunKarakter3d(kar, warna) {
             <div class="k-kepala"></div>
             <div class="k-rambut"></div>
             ${aksesori}
-            <div class="k-bubble"></div>
           </div>
         </div>
+        <!-- gelembung di luar k-arah agar tidak ikut tercermin saat
+             karakter menghadap kiri (scaleX(-1)) -->
+        <div class="k-bubble"></div>
       </div>
     </div>`;
 }
@@ -591,6 +521,8 @@ function bangunKantor3D() {
 
   let htmlZona = "";
   let htmlMeja = "";
+  let htmlDekor = "";
+  let htmlLampu = "";
   TATA_SEL.forEach((nama, indeks) => {
     const kiri = (indeks % KOLOM) * lebarSel;
     const atas = Math.floor(indeks / KOLOM) * tinggiSel;
@@ -603,21 +535,28 @@ function bangunKantor3D() {
       htmlZona += `
         <div class="zona-3d zona-lobi" style="left:${zx}px;top:${zy}px;width:${zw}px;height:${zh}px">
           <div class="zona-label lobi">Lobi &amp; Resepsionis</div>
+          <div class="papan-logo"><span class="pl-teks">PT. AI SENTOSA</span><span class="pl-sub">Kantor Pusat</span></div>
           <div class="bangku-lobi"><div class="bl-atas"></div><div class="bl-depan"></div></div>
           <div class="karpet-lobi"></div>
+          <div class="meja-rapat"><div class="mr-kaki"></div><div class="mr-atas"></div><div class="mr-kursi k1"></div><div class="mr-kursi k2"></div><div class="mr-kursi k3"></div><div class="mr-kursi k4"></div></div>
+          <div class="sudut-kopi"><div class="sk-depan"></div><div class="sk-meja"></div><div class="sk-mesin"></div><div class="sk-cangkir c1"></div><div class="sk-cangkir c2"></div></div>
+          <div class="pintu-masuk"><span>PINTU MASUK</span></div>
         </div>`;
-      // Titik kumpul rapat di sekitar bangku lobi + titik santai
-      // (karpet, resepsionis) untuk karakter yang sedang istirahat/kopi.
+      htmlLampu += `
+        <div class="lampu-gantung" style="left:${zx + 153}px;top:${zy + 210}px;--warna-zona:#7dd3fc"><i class="lg-kabel"></i></div>`;
+      // Titik rapat: empat kursi di sekeliling meja rapat bundar lobi.
       titikRapat = [
-        { x: zx + 56, y: zy + 96 },
-        { x: zx + 121, y: zy + 218 },
-        { x: zx + 196, y: zy + 102 },
-        { x: zx + 240, y: zy + 190 },
+        { x: zx + 153, y: zy + 201 },
+        { x: zx + 92, y: zy + 246 },
+        { x: zx + 214, y: zy + 246 },
+        { x: zx + 153, y: zy + 291 },
       ];
+      // Titik santai: karpet, depan resepsionis, sudut kopi, tepi karpet.
       titikSantai = [
-        { x: zx + zw - 100, y: zy + 155 },
-        { x: zx + 121, y: zy + 96 },
-        { x: zx + 70, y: zy + 250 },
+        { x: zx + 240, y: zy + 124 },
+        { x: zx + 100, y: zy + 186 },
+        { x: zx + 66, y: zy + 344 },
+        { x: zx + 255, y: zy + 180 },
       ];
       return;
     }
@@ -630,12 +569,16 @@ function bangunKantor3D() {
       x1: kiri + lebarSel - 24,
       y1: atas + tinggiSel - 40,
     };
+    const singkatan = SINGKATAN_DIVISI[nama] || nama.slice(0, 3).toUpperCase();
     htmlZona += `
       <div class="zona-3d" style="left:${zx}px;top:${zy}px;width:${zw}px;height:${zh}px;background:${warna}12;border-color:${warna}44">
+        <div class="karpet-zona" style="--warna-zona:${warna}"><span>${singkatan}</span></div>
         <div class="zona-label" style="color:${warna};border-color:${warna}66">
           ${escapeHtml(nama)}<span class="zona-jumlah">${daftar.length} orang</span>
         </div>
       </div>`;
+    htmlLampu += `
+      <div class="lampu-gantung" style="left:${kiri + lebarSel / 2}px;top:${atas + tinggiSel / 2}px;--warna-zona:${warna}"><i class="lg-kabel"></i></div>`;
 
     daftar.forEach((kar, urut) => {
       const mx = kiri + 58 + (urut % 2) * 150;
@@ -645,13 +588,33 @@ function bangunKantor3D() {
     });
   });
 
+  // Tanaman hias di celah antar zona dan sudut ruangan agar kantor
+  // terasa hidup; koridor tengah menjadi jalan melintang utama.
+  const posisiTanaman = [
+    { x: 330, y: 40 }, { x: 660, y: 40 }, { x: 990, y: 40 },
+    { x: 330, y: 826 }, { x: 660, y: 826 }, { x: 990, y: 826 },
+    { x: 20, y: 300 }, { x: 20, y: 620 },
+    { x: 1300, y: 300 }, { x: 1300, y: 620 },
+    { x: 1030, y: 494 }, { x: 1280, y: 810 },
+  ];
+  for (const p of posisiTanaman) {
+    htmlDekor += `
+      <div class="tanaman" style="left:${p.x}px;top:${p.y}px">
+        <div class="tn-bayangan"></div>
+        <div class="tn-gambar"><div class="tn-pot"></div><div class="tn-daun d1"></div><div class="tn-daun d2"></div><div class="tn-daun d3"></div></div>
+      </div>`;
+  }
+  htmlDekor += `<div class="koridor-3d"></div>`;
+
   $lantai3d.innerHTML = `
     <div class="dinding d-utara"></div>
     <div class="dinding d-selatan"></div>
     <div class="dinding d-timur"></div>
     <div class="dinding d-barat"></div>
     ${htmlZona}
-    ${htmlMeja}`;
+    ${htmlMeja}
+    ${htmlDekor}
+    ${htmlLampu}`;
 
   // Kumpulkan elemen karakter dan siapkan keadaan perilaku awal:
   // semua berdiri di kursi masing-masing sebelum mulai bergerak bebas.
@@ -673,6 +636,7 @@ function bangunKantor3D() {
       bubbleHingga: 0,
       statusSinkron: "",
       kecepatan: 1,
+      buru: false,
       rame: 0.14,
       profil: null,
       patroliUrut: 0,
@@ -850,8 +814,10 @@ function pasangKontrol3d() {
 // Setiap karyawan digambarkan sebagai figur 3D kecil dengan karakter
 // bebas: saat tidak diberi tugas mereka bergerak sendiri sesuai watak
 // masing-masing (keliling, mengobrol dengan rekan, minum kopi di lobi,
-// patroli keliling kantor, atau betah di meja). Watak datang dari
-// field "karakter" di kantor/data_karyawan.py lewat /api/status.
+// patroli keliling kantor, atau betah di meja). Begitu ada tugas,
+// mereka langsung bergegas kembali ke kursi dan mulai mengetik.
+// Watak datang dari field "karakter" di kantor/data_karyawan.py
+// lewat /api/status.
 
 const negara3d = {};      // id -> keadaan perilaku karakter
 const karakterEl = {};    // id -> elemen .kar3d
@@ -860,8 +826,8 @@ let animasi3dAktif = true;
 let penunjukRapat = 0;
 let batasZona = {};       // divisi -> kotak area jelajah
 let posisiMeja = {};      // id -> titik meja di lantai
-let titikRapat = [];      // sekitar bangku lobi
-let titikSantai = [];     // karpet & resepsionis lobi
+let titikRapat = [];      // kursi meja rapat bundar di lobi
+let titikSantai = [];     // karpet, resepsionis & sudut kopi lobi
 let jalurPatroli = [];    // rute patroli mengikuti dinding
 
 const OMONGAN_3D = {
@@ -890,6 +856,18 @@ const OMONGAN_RAPAT = [
   "Setuju dari saya.",
   "Catat poin itu ya.",
   "Kita putuskan sekarang.",
+];
+
+// Ucapan saat tugas masuk (bergegas balik ke kursi) dan saat mulai bekerja.
+const OMONGAN_TUGAS = [
+  "Ada tugas! Kembali ke meja.",
+  "Tugas masuk, langsung ke meja!",
+  "Oke, kerja dulu - nanti lanjut keliling.",
+];
+const OMONGAN_MULAI_KERJA = [
+  "Oke, dikerjakan sekarang!",
+  "Siap, langsung fokus.",
+  "Progres ini kukejar hari ini.",
 ];
 
 // Profil perilaku dari watak: bobot pilihan aktivitas + kecepatan jalan
@@ -977,6 +955,8 @@ function lepasPasangan(id) {
   if (lain && lain.pasangan === id) {
     lain.pasangan = null;
     lain.sudahNgomong = false;
+    pasangKelasKarakter(n.pasangan, lain.fase === "ngobrol" ? "santai" : lain.fase);
+    lain.tahan = Math.min(lain.tahan || 0, 12);
   }
   n.pasangan = null;
   n.sudahNgomong = false;
@@ -996,6 +976,8 @@ function titikJalan(divisi) {
   }
   // koridor tengah antar zona
   pilihan.push({ x: 200 + Math.random() * 920, y: 640 + Math.random() * 180 });
+  // koridor melintang di antara dua baris zona
+  pilihan.push({ x: 140 + Math.random() * 1040, y: 428 + Math.random() * 36 });
   return pilihAcak(pilihan) || { x: 660, y: 700 };
 }
 
@@ -1083,6 +1065,16 @@ function putuskanPerilaku(kar) {
   pasangKelasKarakter(kar.id, "jalan");
 }
 
+// Matikan mode bergegas: kecepatan kembali ke watak normal.
+function hentikanBuru(id) {
+  const n = negara3d[id];
+  if (!n) return;
+  n.buru = false;
+  n.kecepatan = n.profil ? n.profil.kecepatan : 1;
+  const el = karakterEl[id];
+  if (el) el.classList.remove("cepat");
+}
+
 // Karakter tiba di tujuan: pasang pose sesuai fase yang dijanjikan.
 function tibaDiTarget(kar) {
   const n = negara3d[kar.id];
@@ -1090,6 +1082,15 @@ function tibaDiTarget(kar) {
   n.fase = n.faseTiba || "santai";
   pasangKelasKarakter(kar.id, n.fase);
   n.tahan = n.tahanTiba || 30;
+
+  if (n.fase === "kerja") {
+    // tiba di kursi: matikan mode bergegas dan mulai mengetik
+    hentikanBuru(kar.id);
+    if (Math.random() < 0.55) {
+      tampilkanBubble(kar.id, pilihAcak(OMONGAN_MULAI_KERJA), 2600);
+    }
+    return;
+  }
 
   if (n.fase === "ngobrol") {
     const nr = n.pasangan ? negara3d[n.pasangan] : null;
@@ -1112,8 +1113,9 @@ function tibaDiTarget(kar) {
 }
 
 // Sinkronkan status kerja karyawan (dari /api/status) ke perilaku
-// karakter: sibuk -> ke kursi dan mengetik, rapat -> ke lobi,
-// istirahat -> duduk santai, tersedia -> perilaku bebas sesuai watak.
+// karakter: sibuk -> bergegas balik ke kursi lalu mengetik,
+// rapat -> ke meja rapat lobi, istirahat -> duduk santai,
+// tersedia -> perilaku bebas sesuai watak.
 function sinkronKarakter3d() {
   if (!data || !kantorTerbangun) return;
   for (const kar of data.karyawan) {
@@ -1128,24 +1130,33 @@ function sinkronKarakter3d() {
     n.rame = n.profil.rame;
 
     if (kar.status === "sibuk") {
+      // Ada tugas: tinggalkan aktivitas bebas dan bergegas balik ke kursi.
+      n.buru = true;
+      n.kecepatan = Math.max(n.profil.kecepatan, 2.1);
       n.target = { x: n.anchor.x, y: n.anchor.y + 56 };
       n.fase = "jalan";
       n.faseTiba = "kerja";
       n.tahanTiba = 0;
       pasangKelasKarakter(kar.id, "jalan");
+      if (karakterEl[kar.id]) karakterEl[kar.id].classList.add("cepat");
+      tampilkanBubble(kar.id, pilihAcak(OMONGAN_TUGAS), 2400);
     } else if (kar.status === "rapat") {
-      n.target = { ...(titikRapat[penunjukRapat++ % Math.max(1, titikRapat.length)] || { x: 1120, y: 600 }) };
+      hentikanBuru(kar.id);
+      n.target = { ...(titikRapat[penunjukRapat++ % Math.max(1, titikRapat.length)] || { x: 1150, y: 700 }) };
       n.fase = "jalan";
       n.faseTiba = "ngobrol";
       n.tahanTiba = 0;
       pasangKelasKarakter(kar.id, "jalan");
     } else if (kar.status === "istirahat") {
-      n.target = { ...(pilihAcak(titikSantai) || { x: 1200, y: 600 }) };
+      hentikanBuru(kar.id);
+      n.target = { ...(pilihAcak(titikSantai) || { x: 1240, y: 620 }) };
       n.fase = "jalan";
       n.faseTiba = "duduk";
       n.tahanTiba = 0;
       pasangKelasKarakter(kar.id, "jalan");
     } else {
+      // tersedia: kembali ke perilaku bebas sesuai watak
+      hentikanBuru(kar.id);
       putuskanPerilaku(kar);
     }
   }
@@ -1215,3 +1226,9 @@ function mulaiMesinKarakter() {
 }
 
 pasangKontrol3d();
+muatStatus();
+setInterval(function () {
+  const sekarang = new Date();
+  const el = document.getElementById("jam");
+  if (el) el.textContent = sekarang.toLocaleTimeString("id-ID", { hour12: false });
+}, 1000);
