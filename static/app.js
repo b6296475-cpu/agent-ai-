@@ -654,7 +654,7 @@ function bangunKantor3D() {
     };
     const singkatan = SINGKATAN_DIVISI[nama] || nama.slice(0, 3).toUpperCase();
     htmlZona += `
-      <div class="zona-3d" style="left:${zx}px;top:${zy}px;width:${zw}px;height:${zh}px;background:${warna}12;border-color:${warna}44">
+      <div class="zona-3d" style="left:${zx}px;top:${zy}px;width:${zw}px;height:${zh}px;--warna-zona:${warna};background:${warna}14;border-color:${warna}77">
         <div class="karpet-zona" style="--warna-zona:${warna}"><span>${singkatan}</span></div>
         <div class="zona-label" style="color:${warna};border-color:${warna}66">
           ${escapeHtml(nama)}<span class="zona-jumlah">${daftar.length} orang</span>
@@ -1293,14 +1293,8 @@ function langkahKarakter3d() {
 function mulaiMesinKarakter() {
   if (mesinKarakterAktif) return;
   mesinKarakterAktif = true;
-  if (
-    window.matchMedia &&
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches
-  ) {
-    animasi3dAktif = false;
-    const btn = document.getElementById("btn-3d-animasi");
-    if (btn) btn.textContent = "Animasi: Mati";
-  }
+  // Catatan: mesin karakter selalu jalan agar karyawan tetap bergerak bebas.
+  // Pengguna tetap bisa mematikan animasi manual lewat tombol "Animasi".
   setInterval(langkahKarakter3d, 110);
 }
 
