@@ -190,7 +190,11 @@ kantor-ai/
   templates/
     dashboard.html         halaman dashboard
   static/
-    style.css              tampilan dashboard + denah kantor 3D
+    style.css              tampilan dashboard (tema Aurora Glass)
+    style-3d.css           denah kantor 3D (panggung, lantai, dinding,
+                           zona divisi, dekorasi lobi)
+    style-karakter.css     meja karyawan, kartu status, figur karakter,
+                           papan nama (k-label) & pose animasi
     app.js                 logika realtime (polling status, kirim perintah,
                            denah kantor 3D)
   scripts/
