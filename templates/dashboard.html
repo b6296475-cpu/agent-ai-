@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>PT. AI Sentosa - Kantor AI</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=20260603-pondasi">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=20260603-label">
 </head>
 <body>
   <header class="kepala">
@@ -75,7 +75,7 @@
   <!-- Tampilan kantor 3D: denah tempat kerja setiap karyawan -->
   <section id="tampilan-3d">
     <div class="toolbar-3d">
-      <div class="judul-3d">Denah Kantor 3D <span>- pondasi kantor hidup &amp; karyawan bergerak bebas, bergegas ke kursi saat ada tugas</span></div>
+      <div class="judul-3d">Denah Kantor 3D <span>- kantor hidup, tiap karakter membawa papan nama &amp; jabatan, dan bergegas ke kursi saat ada tugas</span></div>
       <div class="legenda-3d">
         <span><i class="dot dot-tersedia"></i>Tersedia</span>
         <span><i class="dot dot-sibuk"></i>Sedang Bekerja</span>
@@ -95,11 +95,11 @@
     </div>
     <div id="panggung-3d">
       <div id="lantai-3d"></div>
-      <div class="petunjuk-3d">Seret untuk memutar kantor - gulir untuk zum - klik meja untuk memilih - karyawan berkeliaran bebas sesuai watak dan langsung bergegas kembali ke kursinya saat ada tugas</div>
+      <div class="petunjuk-3d">Seret untuk memutar kantor - gulir untuk zum - klik meja untuk memilih - karyawan berkeliaran bebas sesuai watak (nama & jabatan tertera di atas kepala) dan langsung bergegas kembali ke kursinya saat ada tugas</div>
     </div>
     <div id="bar-pilih-3d"></div>
   </section>
 
-  <script src="{{ url_for('static', filename='app.js') }}?v=20260603-pondasi"></script>
+  <script src="{{ url_for('static', filename='app.js') }}?v=20260603-label"></script>
 </body>
 </html>
