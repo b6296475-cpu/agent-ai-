@@ -1,0 +1,622 @@
+/* Karakter 3D: meja karyawan, kartu status, figur karyawan, papan nama
+   (k-label), pose animasi. Dimuat bersama style.css + style-3d.css. */
+
+/* ---------- meja karyawan ---------- */
+.meja {
+  position: absolute;
+  width: 0;
+  height: 0;
+  transform-style: preserve-3d;
+  cursor: pointer;
+  transition: opacity 0.3s;
+}
+.meja > div { position: absolute; }
+.m-kesan {
+  left: -64px; top: -46px; width: 128px; height: 150px;
+  border-radius: 18px;
+  border: 2px solid rgba(148, 163, 184, 0.32);
+  background: radial-gradient(circle at 50% 40%, rgba(148, 163, 184, 0.08), transparent 72%);
+  transform: translateZ(0.6px);
+  transition: border-color 0.3s, background 0.3s;
+}
+.m-atas {
+  left: -56px; top: -29px; width: 112px; height: 58px;
+  transform: translateZ(38px);
+  background: linear-gradient(160deg, #46587a, #354765);
+  border: 1px solid rgba(120, 140, 170, 0.55);
+  border-radius: 5px;
+  box-shadow: inset 0 3px 0 var(--warna-divisi, #38bdf8);
+}
+.m-depan {
+  left: -56px; top: 29px; width: 112px; height: 38px;
+  transform-origin: top;
+  transform: rotateX(90deg);
+  background: linear-gradient(180deg, #2c3b56, #22304a);
+  border: 1px solid rgba(90, 110, 140, 0.5);
+}
+.m-samping {
+  left: 56px; top: -29px; width: 38px; height: 58px;
+  transform-origin: left;
+  transform: rotateY(-90deg);
+  background: linear-gradient(90deg, #26344d, #2e3d59);
+  border: 1px solid rgba(90, 110, 140, 0.5);
+}
+.m-layar {
+  left: -19px; top: -27px; width: 38px; height: 24px;
+  transform-origin: bottom;
+  transform: translateZ(38px) rotateX(-90deg);
+  background: linear-gradient(180deg, #0b1220, #101a2e);
+  border: 1px solid rgba(90, 110, 140, 0.6);
+  border-radius: 3px;
+  transition: background 0.3s, border-color 0.3s, box-shadow 0.3s;
+}
+.m-kursi {
+  left: -16px; top: 46px; width: 32px; height: 32px;
+  transform: translateZ(17px);
+  background: linear-gradient(160deg, #3f5069, #31415c);
+  border: 1px solid rgba(110, 130, 160, 0.5);
+  border-radius: 7px;
+}
+.m-sandaran {
+  left: -16px; top: 78px; width: 32px; height: 22px;
+  transform-origin: top;
+  transform: rotateX(90deg);
+  background: linear-gradient(180deg, #3f5069, #2c3b56);
+  border: 1px solid rgba(110, 130, 160, 0.5);
+  border-radius: 5px 5px 0 0;
+}
+
+/* kartu melayang selalu menghadap kamera */
+.m-kartu {
+  left: -84px; top: -104px; width: 168px;
+  padding: 7px 8px 8px;
+  background: rgba(15, 23, 42, 0.93);
+  border: 1px solid rgba(148, 163, 184, 0.45);
+  border-radius: 10px;
+  transform-origin: center bottom;
+  transform: translateZ(118px) rotateZ(calc(var(--rot, -32deg) * -1))
+    rotateX(calc(var(--tilt, 58deg) * -1));
+  box-shadow: 0 10px 26px rgba(2, 6, 23, 0.55);
+  transition: border-color 0.3s, box-shadow 0.3s;
+}
+.mk-judul { display: flex; align-items: center; gap: 6px; }
+.mk-avatar {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 9px;
+  font-weight: 800;
+  color: #0b1220;
+  flex: 0 0 auto;
+}
+.mk-nama {
+  font-size: 11.5px;
+  font-weight: 700;
+  flex: 1 1 auto;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mk-status {
+  font-size: 8px;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 999px;
+  white-space: nowrap;
+  flex: 0 0 auto;
+}
+.mk-status.status-tersedia { color: var(--hijau); background: rgba(34, 197, 94, 0.15); }
+.mk-status.status-sibuk { color: var(--kuning); background: rgba(245, 158, 11, 0.15); }
+.mk-status.status-rapat { color: var(--biru); background: rgba(59, 130, 246, 0.15); }
+.mk-status.status-istirahat { color: var(--abu); background: rgba(107, 114, 128, 0.2); }
+.mk-aktivitas {
+  margin-top: 4px;
+  font-size: 10px;
+  font-style: italic;
+  color: var(--teks-redup);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.meja[data-status="sibuk"] .mk-aktivitas { color: var(--kuning); }
+.mk-baris-progres {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 5px;
+}
+.mk-progres {
+  flex: 1 1 auto;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.2);
+  overflow: hidden;
+}
+.mk-progres-isi {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #f59e0b, #fbbf24);
+  transition: width 0.5s ease;
+}
+.mk-persen {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--kuning);
+  min-width: 30px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* status pewarnaan meja + kartu */
+.meja[data-status="tersedia"] .m-kesan {
+  border-color: rgba(34, 197, 94, 0.5);
+  background: radial-gradient(circle at 50% 40%, rgba(34, 197, 94, 0.12), transparent 72%);
+}
+.meja[data-status="tersedia"] .m-kartu { border-color: rgba(34, 197, 94, 0.45); }
+.meja[data-status="sibuk"] .m-kesan {
+  border-color: rgba(245, 158, 11, 0.85);
+  background: radial-gradient(circle at 50% 40%, rgba(245, 158, 11, 0.16), transparent 72%);
+  animation: denyut-kesan 1.6s ease-in-out infinite;
+}
+.meja[data-status="sibuk"] .m-kartu {
+  border-color: rgba(245, 158, 11, 0.85);
+  box-shadow: 0 10px 26px rgba(245, 158, 11, 0.28);
+}
+.meja[data-status="sibuk"] .m-layar {
+  background: linear-gradient(180deg, #2a1f04, #3d2c05);
+  border-color: rgba(245, 158, 11, 0.8);
+  box-shadow: 0 0 12px rgba(245, 158, 11, 0.55);
+}
+.meja[data-status="istirahat"] { opacity: 0.7; }
+.meja[data-status="istirahat"] .m-kesan { border-color: rgba(107, 114, 128, 0.45); }
+.meja[data-status="rapat"] .m-kesan { border-color: rgba(59, 130, 246, 0.6); }
+.meja[data-status="rapat"] .m-kartu { border-color: rgba(59, 130, 246, 0.6); }
+.meja.terpilih-3d .m-kesan {
+  border-color: var(--aksen);
+  box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.35);
+}
+.meja.terpilih-3d .m-kartu { border-color: var(--aksen); }
+@keyframes denyut-kesan {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.35); }
+  50% { box-shadow: 0 0 0 10px rgba(245, 158, 11, 0); }
+}
+
+.petunjuk-3d {
+  position: absolute;
+  left: 12px;
+  bottom: 10px;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--teks-redup);
+  background: rgba(8, 14, 30, 0.78);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  padding: 6px 11px;
+  border-radius: 10px;
+  border: 1px solid var(--garis-terang);
+  pointer-events: none;
+}
+
+#bar-pilih-3d {
+  display: none;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 14px;
+  border: 1px solid var(--garis-terang);
+  border-radius: 14px;
+  background: var(--panel);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 12px 28px rgba(3, 6, 16, 0.45);
+}
+.bp-info { flex: 1 1 auto; min-width: 0; }
+.bp-nama { font-size: 13px; font-weight: 700; }
+.bp-sub { font-size: 11px; color: var(--teks-redup); }
+
+@media (prefers-reduced-motion: reduce) {
+  .meja[data-status="sibuk"] .m-kesan { animation: none; }
+  .mk-progres-isi { transition: none; }
+  .lampu-gantung::before { animation: none; }
+}
+
+/* ---------- karakter 3D: karyawan dengan karakter bebas ---------- */
+/* Figur mini per karyawan: kulit, rambut, baju, dan aksesori unik.
+   Bidang karakter selalu menghadap kamera (billboard), sementara pose
+   (jalan, kerja, ngobrol, santai, duduk) dianimasikan lewat kelas. */
+.kar3d {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  transform-style: preserve-3d;
+  cursor: pointer;
+  transition: opacity 0.3s;
+}
+.kar3d div { position: absolute; }
+.k-bayangan {
+  left: -11px;
+  top: -6px;
+  width: 22px;
+  height: 12px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(2, 6, 23, 0.55), transparent);
+  transform: translateZ(0.4px);
+}
+.k-tubuh {
+  left: -17px;
+  top: -74px;
+  width: 34px;
+  height: 74px;
+  transform-origin: 50% 100%;
+  transform: translateZ(34px) rotateZ(calc(var(--rot, -32deg) * -1))
+    rotateX(calc(var(--tilt, 58deg) * -1)) scale(var(--tinggi, 1));
+}
+.k-arah {
+  inset: 0;
+  transform: scaleX(1);
+  transition: transform 0.15s;
+}
+.kar3d.hadap-kiri .k-arah { transform: scaleX(-1); }
+.k-grafis { inset: 0; }
+
+/* bagian tubuh */
+.k-kaki {
+  top: 52px;
+  width: 7px;
+  height: 20px;
+  background: var(--celana, #26344d);
+  border-radius: 2px 2px 3px 3px;
+  transform-origin: top center;
+}
+.k-kaki.kiri { left: 10px; }
+.k-kaki.kanan { left: 18px; }
+.k-badan {
+  left: 6px;
+  top: 26px;
+  width: 22px;
+  height: 28px;
+  background: var(--baju, #38bdf8);
+  box-shadow: inset -4px -3px 0 rgba(2, 6, 23, 0.18);
+  border-radius: 8px 8px 5px 5px;
+}
+.k-lengan {
+  top: 28px;
+  width: 6px;
+  height: 20px;
+  background: var(--baju, #38bdf8);
+  box-shadow: inset -2px -2px 0 rgba(2, 6, 23, 0.2);
+  border-radius: 3px;
+  transform-origin: top center;
+}
+.k-lengan.kiri { left: 1px; }
+.k-lengan.kanan { left: 27px; }
+.k-kepala {
+  left: 10px;
+  top: 8px;
+  width: 15px;
+  height: 15px;
+  background: var(--kulit, #eec39a);
+  border-radius: 50%;
+}
+.k-rambut {
+  left: 8px;
+  top: 4px;
+  width: 19px;
+  height: 12px;
+  background: var(--rambut, #2b2b2b);
+  border-radius: 10px 10px 4px 4px;
+}
+.kar3d.r-cepak .k-rambut {
+  height: 9px;
+  top: 6px;
+  border-radius: 7px 7px 3px 3px;
+}
+.kar3d.r-ikal .k-rambut { height: 14px; border-radius: 12px 12px 10px 10px; }
+.kar3d.r-kuncir .k-rambut::after {
+  content: "";
+  left: 6px;
+  top: -5px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--rambut);
+}
+.kar3d.r-panjang .k-rambut { height: 20px; border-radius: 10px 10px 6px 6px; }
+.kar3d.r-lurus .k-rambut::before,
+.kar3d.r-lurus .k-rambut::after {
+  content: "";
+  top: 6px;
+  width: 4px;
+  height: 12px;
+  background: var(--rambut);
+  border-radius: 2px;
+}
+.kar3d.r-lurus .k-rambut::before { left: -2px; }
+.kar3d.r-lurus .k-rambut::after { right: -2px; }
+.kar3d.r-bergelombang .k-rambut {
+  height: 13px;
+  border-radius: 12px 6px 12px 6px;
+}
+
+/* aksesori (tampil hanya bila kelasnya dipasang) */
+.k-aksesori { display: none; }
+.k-aksesori.a-kacamata {
+  display: block;
+  left: 10px;
+  top: 12px;
+  width: 15px;
+  height: 6px;
+  border: 1.5px solid #1f2937;
+  border-radius: 3px;
+  background: rgba(210, 235, 255, 0.35);
+}
+.k-aksesori.a-headset {
+  display: block;
+  left: 7px;
+  top: 3px;
+  width: 21px;
+  height: 12px;
+  border: 2px solid #111827;
+  border-bottom: none;
+  border-radius: 11px 11px 0 0;
+}
+.k-aksesori.a-headset::before,
+.k-aksesori.a-headset::after {
+  content: "";
+  top: 8px;
+  width: 4px;
+  height: 5px;
+  background: #111827;
+  border-radius: 2px;
+}
+.k-aksesori.a-headset::before { left: -2px; }
+.k-aksesori.a-headset::after { right: -2px; }
+.k-aksesori.a-dasi {
+  display: block;
+  left: 15px;
+  top: 27px;
+  width: 4px;
+  height: 9px;
+  background: #b91c1c;
+  border-radius: 1px 1px 2px 2px;
+}
+.k-aksesori.a-topi {
+  display: block;
+  left: 7px;
+  top: 1px;
+  width: 19px;
+  height: 7px;
+  background: var(--baju);
+  border-radius: 7px 7px 0 0;
+}
+.k-aksesori.a-topi::after {
+  content: "";
+  left: -3px;
+  top: 6px;
+  width: 25px;
+  height: 3px;
+  background: var(--baju);
+  border-radius: 2px;
+  opacity: 0.85;
+}
+.k-aksesori.a-tas {
+  display: block;
+  left: 25px;
+  top: 34px;
+  width: 8px;
+  height: 10px;
+  background: #7c4a21;
+  border-radius: 2px;
+  box-shadow: inset 0 2px 0 rgba(2, 6, 23, 0.25);
+}
+.k-aksesori.a-hp {
+  display: block;
+  left: 23px;
+  top: 36px;
+  width: 5px;
+  height: 8px;
+  background: #0f172a;
+  border: 1px solid rgba(148, 163, 184, 0.7);
+  border-radius: 1px;
+}
+
+/* gelembung ucapan karakter */
+.k-bubble {
+  left: 50%;
+  bottom: 80px;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 150px;
+  padding: 4px 8px;
+  font-size: 9.5px;
+  font-weight: 600;
+  color: #0b1220;
+  background: #f8fafc;
+  border: 1px solid rgba(100, 116, 139, 0.65);
+  border-radius: 9px;
+  box-shadow: 0 4px 10px rgba(2, 6, 23, 0.35);
+  text-align: center;
+  opacity: 0;
+  transition: opacity 0.25s;
+  pointer-events: none;
+}
+.k-bubble::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -5px;
+  width: 8px;
+  height: 8px;
+  background: #f8fafc;
+  border-right: 1px solid rgba(100, 116, 139, 0.65);
+  border-bottom: 1px solid rgba(100, 116, 139, 0.65);
+  transform: translateX(-50%) rotate(45deg);
+}
+.k-bubble.muncul { opacity: 1; }
+
+/* label nama + jabatan mengambang di atas kepala.
+   Berada di dalam .k-tubuh yang sudah berlawanan arah rotasi kamera
+   (rotateZ(-rot) rotateX(-tilt)), jadi label selalu menghadap penonton
+   seperti papan nama billboard, dan ikut berpindah saat karyawan jalan. */
+.k-label {
+  left: 50%;
+  bottom: 110px;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 180px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  padding: 4px 10px 5px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, rgba(8, 15, 31, 0.9), rgba(8, 15, 31, 0.74));
+  border: 1px solid color-mix(in srgb, var(--warna-divisi, #38bdf8) 55%, transparent);
+  box-shadow:
+    0 0 0 1px rgba(2, 6, 23, 0.45),
+    0 6px 16px rgba(2, 6, 23, 0.5),
+    0 0 16px color-mix(in srgb, var(--warna-divisi, #38bdf8) 32%, transparent);
+  text-align: center;
+  pointer-events: none;
+}
+.k-label .k-nama {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+  color: #f1f5f9;
+  line-height: 1.2;
+  text-shadow: 0 1px 3px rgba(2, 6, 23, 0.85);
+  white-space: nowrap;
+}
+.k-label .k-role {
+  font-size: 8.5px;
+  font-weight: 600;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--warna-divisi, #38bdf8) 72%, #ffffff);
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
+/* pose: santai berdiri (goyang pelan, sesekali melihat sekeliling) */
+.kar3d.santai .k-grafis { animation: k3d-goyang 3.2s ease-in-out infinite; }
+.kar3d.santai .k-kepala { animation: k3d-lihat 5s ease-in-out infinite; }
+@keyframes k3d-goyang {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-1px) rotate(1.2deg); }
+}
+@keyframes k3d-lihat {
+  0%, 42%, 100% { transform: translateX(0); }
+  50% { transform: translateX(1.6px); }
+  72% { transform: translateX(-1.6px); }
+}
+
+/* pose: jalan (kaki dan tangan mengayun, badan melompat kecil) */
+.kar3d.jalan .k-grafis { animation: k3d-lompat 0.5s linear infinite; }
+.kar3d.jalan .k-kaki.kiri { animation: k3d-ayun 0.5s ease-in-out infinite; }
+.kar3d.jalan .k-kaki.kanan { animation: k3d-ayun 0.5s ease-in-out infinite reverse; }
+.kar3d.jalan .k-lengan.kiri { animation: k3d-ayun 0.5s ease-in-out infinite reverse; }
+.kar3d.jalan .k-lengan.kanan { animation: k3d-ayun 0.5s ease-in-out infinite; }
+@keyframes k3d-ayun {
+  0%, 100% { transform: rotate(17deg); }
+  50% { transform: rotate(-17deg); }
+}
+@keyframes k3d-lompat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-2.5px); }
+}
+
+/* pose: kerja (mengetik di meja, fokus ke layar) */
+.kar3d.kerja .k-grafis { animation: k3d-fokus 2.8s ease-in-out infinite; }
+.kar3d.kerja .k-lengan.kiri,
+.kar3d.kerja .k-lengan.kanan { animation: k3d-ketik 0.28s ease-in-out infinite; }
+.kar3d.kerja .k-lengan.kanan { animation-delay: 0.14s; }
+.kar3d.kerja .k-kepala { animation: k3d-fokus 2.8s ease-in-out infinite; }
+@keyframes k3d-ketik {
+  0%, 100% { transform: rotate(12deg) translateY(1px); }
+  50% { transform: rotate(-4deg) translateY(2px); }
+}
+@keyframes k3d-fokus {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-0.6px); }
+}
+
+/* pose: ngobrol (badan bergoyang, kepala mengangguk) */
+.kar3d.ngobrol .k-grafis { animation: k3d-goyang 2.2s ease-in-out infinite; }
+.kar3d.ngobrol .k-kepala { animation: k3d-angguk 1.6s ease-in-out infinite; }
+@keyframes k3d-angguk {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(1px) rotate(3deg); }
+}
+
+/* pose: bergegas (langkah lebih cepat saat kembali ke kursi karena tugas) */
+.kar3d.cepat.jalan .k-grafis { animation-duration: 0.26s; }
+.kar3d.cepat.jalan .k-kaki.kiri,
+.kar3d.cepat.jalan .k-kaki.kanan,
+.kar3d.cepat.jalan .k-lengan.kiri,
+.kar3d.cepat.jalan .k-lengan.kanan { animation-duration: 0.26s; }
+
+/* pose: duduk santai di lobi (kaki tersembunyi, badan turun) */
+.kar3d.duduk .k-kaki { opacity: 0; }
+.kar3d.duduk .k-badan { transform: translateY(12px); }
+.kar3d.duduk .k-lengan { transform: translateY(12px) rotate(6deg); }
+.kar3d.duduk .k-kepala,
+.kar3d.duduk .k-rambut,
+.kar3d.duduk .k-aksesori { transform: translateY(11px); }
+.kar3d.duduk .k-grafis { animation: k3d-goyang 4s ease-in-out infinite; }
+.kar3d.duduk .k-bubble { bottom: 72px; }
+
+/* karakter yang dipilih ikut menyala */
+.meja.terpilih-3d .k-tubuh {
+  filter: drop-shadow(0 0 5px rgba(56, 189, 248, 0.9));
+}
+.meja.terpilih-3d .k-bayangan {
+  background: radial-gradient(closest-side, rgba(56, 189, 248, 0.5), transparent);
+}
+
+.bp-karakter { color: var(--aksen); font-style: italic; }
+
+@media (prefers-reduced-motion: reduce) {
+  .kar3d .k-grafis,
+  .kar3d .k-kaki,
+  .kar3d .k-lengan,
+  .kar3d .k-kepala {
+    animation: none !important;
+  }
+  .k-bubble { transition: none; }
+  .chip-hijau::before { animation: none; }
+}
+
+/* penyesuaian tambahan layar kecil pada mode Kantor 3D
+   (diletakkan di akhir file agar mengalahkan aturan dasar 3D) */
+@media (max-width: 700px) {
+  #panggung-3d { border-radius: 12px; }
+  .toolbar-3d { gap: 8px; }
+  .zona-label { font-size: 10px; padding: 3px 9px; }
+  #tampilan-3d { padding: 10px; gap: 8px; }
+  .judul-3d { font-size: 13.5px; }
+  .judul-3d span { display: none; }
+  .legenda-3d { gap: 10px; font-size: 11px; flex-wrap: wrap; }
+  .kontrol-3d {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 4px;
+  }
+  .kontrol-3d button { flex: 0 0 auto; padding: 10px 13px; font-size: 12px; }
+  .petunjuk-3d {
+    font-size: 10px;
+    right: 12px;
+    max-width: 62%;
+    padding: 5px 9px;
+  }
+}
+
+/* dukungan layar aman (notch) pada HP penuh layar */
+@supports (padding: env(safe-area-inset-bottom)) {
+  body { padding-bottom: env(safe-area-inset-bottom); }
+}
