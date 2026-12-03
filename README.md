@@ -193,12 +193,18 @@ kantor-ai/
     style.css              tampilan dashboard + denah kantor 3D
     app.js                 logika realtime (polling status, kirim perintah,
                            denah kantor 3D)
+  scripts/
+    uji_api.py             uji menyeluruh API kantor (server harus hidup)
+    uji_label.py           uji papan nama & jabatan tiap karakter 3D
 ```
 
-Skrip pengujian ada di folder `scripts/` (di luar paket web):
-`uji_delegasi.py`, `uji_mutu.py`, `uji_paralel.sh`, `uji_perbaikan.sh`,
-`uji_ui.sh`, `uji_ui_perbaikan.sh`, dan `uji_3d.sh` (uji tampilan Kantor
-3D lewat peramban tanpa kepala).
+Skrip pengujian ada di folder `scripts/` (jalankan setelah server hidup;
+cukup Python standar, tanpa dependensi tambahan): `uji_label.py`
+memeriksa papan nama & jabatan (nama + role) di tiap karakter 3D
+beserta datanya, sedangkan `uji_api.py` menguji API kantor menyeluruh
+(status, perintah, perbaikan hasil, kerja paralel, istirahat/kembali,
+penanganan salah input). Contoh: `python scripts/uji_label.py` lalu
+`python scripts/uji_api.py`.
 
 ## API Internal (untuk pengembangan lanjutan)
 
