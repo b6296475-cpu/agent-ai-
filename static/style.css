@@ -2,7 +2,9 @@
    Tema "Aurora Glass": panel kaca dengan aksen gradien cyan-violet.
    Dioptimalkan untuk akses HP via Cloudflare Tunnel: kontras lebih terang
    (tidak "tenggelam"), panel tidak dipangkas paksa (tidak "gepeng"),
-   dan target sentuh lebih besar. */
+   dan target sentuh lebih besar.
+   Catatan: aturan tab Kantor 3D ada di style-3d.css (denah) dan
+   style-karakter.css (meja, kartu, figur, label). */
 
 :root {
   --latar: #060a16;
