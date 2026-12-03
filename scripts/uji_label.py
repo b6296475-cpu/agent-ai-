@@ -10,8 +10,8 @@ kepala tiap karakter di tab Kantor 3D:
   a. /api/status  -> data nama + jabatan tersedia untuk 18 karyawan;
   b. static/app.js -> tiap karakter dirender dengan blok label k-label
      berisi k-nama (nama) dan k-role (jabatan), warna mengikuti divisi;
-  c. static/style.css -> aturan .k-label / .k-nama / .k-role ada
-     (billboard selalu menghadap kamera);
+  c. static/style.css + style-3d.css + style-karakter.css -> aturan
+     .k-label / .k-nama / .k-role ada (billboard selalu menghadap kamera);
   d. templates/dashboard.html -> tab Kantor 3D terpasang.
 
 Hanya pakai pustaka standar Python, keluar 0 bila semua lulus.
@@ -55,7 +55,12 @@ cek("contoh label: nama='Budi Santoso', role='Direktur Utama'",
     f"{contoh.get('nama')} / {contoh.get('jabatan')}")
 
 app_js = unduh("/static/app.js")
-style_css = unduh("/static/style.css")
+# CSS dibagi tiga file agar ringan dimuat; aturan 3D tersebar di tiga file ini
+style_css = "\n".join([
+    unduh("/static/style.css"),
+    unduh("/static/style-3d.css"),
+    unduh("/static/style-karakter.css"),
+])
 html = unduh("/")
 
 # b) app.js: template label k-label + k-nama + k-role untuk tiap karakter
@@ -83,17 +88,18 @@ cek("TAMPILAN_3D: definisi tampilan ada untuk semua 18 karakter",
     bool(blok) and not hilang,
     f"{len(keys)} definisi" + (f", hilang: {hilang}" if hilang else ""))
 
-# c) style.css: aturan billboard label
+# c) css gabungan (style.css + style-3d.css + style-karakter.css):
+#    aturan billboard label
 ada_css = (".k-label {" in style_css
            and ".k-label .k-nama {" in style_css
            and ".k-label .k-role {" in style_css)
-cek("style.css: aturan .k-label + .k-nama + .k-role tersedia", ada_css)
+cek("css gabungan: aturan .k-label + .k-nama + .k-role tersedia", ada_css)
 ada_billboard = ("rotateZ(calc(var(--rot" in style_css
                  and "rotateX(calc(var(--tilt" in style_css)
-cek("style.css: label selalu menghadap kamera (counter-rotasi billboard)",
+cek("css gabungan: label selalu menghadap kamera (counter-rotasi billboard)",
     ada_billboard)
 ada_warna = "color-mix(in srgb, var(--warna-divisi" in style_css
-cek("style.css: warna label mengikuti warna divisi", ada_warna)
+cek("css gabungan: warna label mengikuti warna divisi", ada_warna)
 
 # d) dashboard.html: tab Kantor 3D
 cek("dashboard.html: tab Kantor 3D terpasang",
