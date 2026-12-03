@@ -10,6 +10,11 @@ __pycache__/
 # Konfigurasi rahasia (jangan diunggah!)
 .env
 
+# Berkas kerja Cloudflare Tunnel (otomatis dibuat saat server jalan)
+cloudflared.exe
+tunnel-log.txt
+url-tunnel.txt
+
 # Sistem operasi
 .DS_Store
 Thumbs.db

@@ -1,0 +1,55 @@
+================================================================
+ PANDUAN AKSES KANTOR AI DARI HP
+ PT. AI SENTOSA - lewat Cloudflare Tunnel
+================================================================
+
+PRINSIP KERJA
+  Server kantor dan seluruh mesin AI tetap berjalan di PC.
+  HP hanya membuka dashboard dan mengirim perintah lewat internet
+  (tunnel Cloudflare). Semua pekerjaan tetap dikerjakan di PC -
+  HP hanyalah "jendela" untuk melihat dan memberi perintah.
+
+YANG DIBUTUHKAN
+  1. PC dengan Python terpasang (sama seperti start_kantor_ai.bat)
+  2. PC dan HP sama-sama terhubung internet
+  3. Pertama kali dijalankan, file bat otomatis mendownload
+     cloudflared.exe (sekitar 15 MB) ke folder ini
+
+CARA MENGHIDUPKAN
+  1. Klik dua kali  MULAI-SERVER-HP.bat  di PC
+  2. Tunggu sampai muncul alamat seperti:
+        https://kata-acak-kata-acak.trycloudflare.com
+     (pertama kali bisa agak lama karena memasang dependensi)
+  3. Buka alamat itu di browser HP (Chrome/Safari/Firefox)
+  4. Selesai - dashboard kantor tampil di HP: pilih karyawan,
+     kirim perintah, lihat progres, atau buka tab Kantor 3D
+     (di HP: satu jari untuk memutar denah, dua jari untuk zum)
+
+SOAL ALAMAT (PENTING)
+  - Alamat tunnel gratis ini BERUBAH SETIAP KALI dijalankan ulang.
+  - Alamat terbaru selalu tersimpan di file  url-tunnel.txt
+  - Untuk melihat alamat lagi: klik dua kali  ALAMAT-HP.bat
+
+CARA MEMATIKAN
+  - Klik dua kali  HENTIKAN-SERVER-HP.bat
+  - Atau tutup jendela KANTOR-AI-FLASK dan KANTOR-AI-TUNNEL
+
+CATATAN KEAMANAN
+  - Siapa pun yang mengetahui alamat bisa MELIHAT dashboard dan
+    MENGIRIM PERINTAH ke karyawan AI (belum ada kata sandi).
+    Jangan sebarkan alamatnya ke orang lain.
+  - Bila ingin alamat tetap + proteksi akses, gunakan Cloudflare
+    Tunnel bernama (butuh akun/domain, panduan resmi):
+    https://developers.cloudflare.com/cloudflare-one/connections/
+    connect-networks/
+
+MASALAH UMUM
+  - "Server tidak merespons": port 5000 mungkin dipakai program
+    lain. Ubah nilai PORT di baris atas MULAI-SERVER-HP.bat
+    (misal 5050), dan set juga KANTOR_AI_PORT=5050 di file .env
+  - "Alamat tidak muncul": periksa internet PC; tunnel gratis
+    kadang dibatasi Cloudflare - tunggu beberapa menit lalu coba lagi
+  - HP tidak bisa membuka: pastikan memakai alamat TERBARU di
+    url-tunnel.txt (alamat lama mati setelah server dimatikan)
+  - Dashboard di HP terasa sempit: gunakan tab Kantor 3D dan
+    geser/jepit layar, atau putar HP ke posisi mendatar
