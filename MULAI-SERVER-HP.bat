@@ -122,7 +122,10 @@ set /a NUNGGU2=0
 :CEK_URL
 timeout /t 2 /nobreak >nul
 set "KETEMU="
-if exist "tunnel-log.txt" findstr /C:"trycloudflare.com" "tunnel-log.txt" >nul 2>nul && set "KETEMU=1"
+rem  Hanya cocok dengan ".trycloudflare.com" (baris URL asli), BUKAN baris
+rem  "Requesting new quick Tunnel on trycloudflare.com" yang muncul duluan;
+rem  begitu alamat baru ditulis, skrip tetap menunggu sampai benar-benar ada.
+if exist "tunnel-log.txt" findstr /C:".trycloudflare.com" "tunnel-log.txt" >nul 2>nul && set "KETEMU=1"
 if defined KETEMU goto URL_KETEMU
 set /a NUNGGU2+=1
 if !NUNGGU2! LSS 20 goto CEK_URL
@@ -137,7 +140,7 @@ exit /b 1
 rem Ambil baris terakhir yang memuat alamat, bersihkan sampai tersisa URL.
 set "BARISURL="
 set "URLHP="
-for /f "usebackq tokens=*" %%a in (`findstr /C:"trycloudflare.com" "tunnel-log.txt"`) do set "BARISURL=%%a"
+for /f "usebackq tokens=*" %%a in (`findstr /C:".trycloudflare.com" "tunnel-log.txt"`) do set "BARISURL=%%a"
 set "URLHP=!BARISURL:*https://=https://!"
 for /f "tokens=1 delims=| " %%b in ("!URLHP!") do set "URLHP=%%b"
 if /i "!URLHP:~0,8!"=="https://" goto URL_OK
