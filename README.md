@@ -66,12 +66,21 @@ rumit. Cukup klik **`start_kantor_ai.bat`** di Windows dan kantornya hidup.
   melayang kartu yang selalu menghadap kamera berisi nama, status,
   **aktivitas yang sedang dikerjakan, dan persentase progres secara
   langsung**; meja yang sedang dipakai menyala kuning berdenyut dan
-  layar monitornya ikut menyala. Lantai bisa **diseret untuk diputar**,
-  digulir untuk zum, atau diatur lewat tombol Putar / Miring / Zum /
-  Reset. Klik meja karyawan untuk memilihnya, lalu tombol **Beri
-  Perintah** membawa Anda kembali ke dashboard dengan karyawan itu sudah
-  terpilih. Dibangun murni CSS 3D tanpa pustaka eksternal sehingga tetap
-  berjalan tanpa internet.
+  layar monitornya ikut menyala. Setiap karakter juga membawa **papan
+  nama & jabatan** yang mengambang di atas kepalanya dan selalu menghadap
+  kamera. Lantai bisa **diseret untuk diputar**, digulir untuk zum, atau
+  diatur lewat tombol Putar / Miring / Zum / Reset. Klik meja karyawan
+  untuk memilihnya, lalu tombol **Beri Perintah** membawa Anda kembali
+  ke dashboard dengan karyawan itu sudah terpilih. Dibangun murni CSS 3D
+  tanpa pustaka eksternal sehingga tetap berjalan tanpa internet.
+- **Akses dari HP (Cloudflare Tunnel)**: jalankan `MULAI-SERVER-HP.bat`
+  dan kantornya bisa dibuka dari ponsel lewat internet. Server dan
+  seluruh mesin AI tetap bekerja di PC; HP hanya membuka dashboard dan
+  mengirim perintah. Di layar sentuh: satu jari memutar denah 3D, dua
+  jari untuk zum (pinch). Alamatnya otomatis tersimpan di
+  `url-tunnel.txt` dan bisa dipanggil ulang lewat `ALAMAT-HP.bat`.
+  Matikan semuanya lewat `HENTIKAN-SERVER-HP.bat`. Panduan lengkap:
+  `PANDUAN-AKSES-HP.txt`.
 - **Dashboard web realtime**: daftar karyawan + status (tersedia / sedang
   bekerja / istirahat), ruang obrolan per karyawan, dan log aktivitas kantor
   yang terus bergerak.
@@ -95,6 +104,22 @@ rumit. Cukup klik **`start_kantor_ai.bat`** di Windows dan kantornya hidup.
 
 File `.bat` otomatis membuat virtual environment, memasang dependensi,
 lalu menjalankan server. Lain kali cukup klik dua kali lagi.
+
+### Windows + akses dari HP (Cloudflare Tunnel)
+
+Ingin kantornya dibuka juga dari HP? Pakai launcher khusus:
+
+1. Klik dua kali **`MULAI-SERVER-HP.bat`** di PC.
+2. Tunggu alamat seperti `https://xxx-yyy.trycloudflare.com` muncul -
+   alamat itu juga otomatis tersimpan di `url-tunnel.txt`.
+3. Buka alamat tersebut di browser HP (PC dan HP perlu internet).
+
+Server dan seluruh mesin AI tetap bekerja di PC; HP hanya mengirim
+perintah dan melihat hasil. Untuk mematikan semuanya, klik dua kali
+**`HENTIKAN-SERVER-HP.bat`**. Detail lengkap ada di
+`PANDUAN-AKSES-HP.txt`. Catatan: alamat tunnel gratis berubah setiap
+kali dijalankan ulang dan belum ada kata sandi - jangan sebarkan
+alamatnya ke orang lain.
 
 ### Linux / Mac
 
@@ -150,6 +175,10 @@ Tanpa `.env`, program tetap berjalan penuh dengan simulasi lokal.
 kantor-ai/
   main.py                  titik masuk program (server + buka browser)
   start_kantor_ai.bat      launcher Windows (klik dua kali untuk mulai)
+  MULAI-SERVER-HP.bat      launcher Windows + tunnel Cloudflare (akses HP)
+  HENTIKAN-SERVER-HP.bat   mematikan server + tunnel akses HP
+  ALAMAT-HP.bat            menampilkan alamat HP terakhir
+  PANDUAN-AKSES-HP.txt     panduan akses kantor dari HP
   jalankan.sh              launcher Linux/Mac
   requirements.txt         dependensi (hanya Flask)
   .env.example             contoh konfigurasi API
