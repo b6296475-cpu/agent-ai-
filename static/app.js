@@ -472,7 +472,8 @@ let modeTampilan = "dashboard";
 let kantorTerbangun = false;
 let sudutRot = -32;   // putaran lantai (derajat)
 let sudutTilt = 58;   // kemiringan kamera (derajat)
-let skalaZum = 0.68;  // denah utuh terlihat tanpa digulir
+// Denah utuh terlihat tanpa digulir; layar sempit (HP) mulai lebih kecil.
+let skalaZum = window.innerWidth < 700 ? 0.42 : 0.68;
 let jarakSeret = 0;
 
 const $tampilan3d = document.getElementById("tampilan-3d");
@@ -822,11 +823,11 @@ function pasangKontrol3d() {
     terapkanSudut3d();
   });
   document.getElementById("btn-3d-zum-plus").addEventListener("click", () => {
-    skalaZum = batasiNilai(skalaZum * 1.18, 0.55, 2.2);
+    skalaZum = batasiNilai(skalaZum * 1.18, 0.35, 2.2);
     terapkanSudut3d();
   });
   document.getElementById("btn-3d-zum-minus").addEventListener("click", () => {
-    skalaZum = batasiNilai(skalaZum / 1.18, 0.55, 2.2);
+    skalaZum = batasiNilai(skalaZum / 1.18, 0.35, 2.2);
     terapkanSudut3d();
   });
   document.getElementById("btn-3d-reset").addEventListener("click", () => {
@@ -847,8 +848,27 @@ function pasangKontrol3d() {
   let seretAktif = false;
   let seretX = 0;
   let seretY = 0;
+  // Dukungan layar sentuh (HP): satu jari memutar lantai, dua jari
+  // untuk zum (pinch). Semua lewat Pointer Events, tanpa pustaka.
+  const titikSentuh = new Map(); // pointerId -> {x, y}
+  let jarakPinch = 0;
+
+  const jarakDuaTitik = () => {
+    const nilai = Array.from(titikSentuh.values());
+    return nilai.length < 2
+      ? 0
+      : Math.hypot(nilai[0].x - nilai[1].x, nilai[0].y - nilai[1].y);
+  };
 
   $panggung3d.addEventListener("pointerdown", (kejadian) => {
+    titikSentuh.set(kejadian.pointerId, { x: kejadian.clientX, y: kejadian.clientY });
+    if (titikSentuh.size > 1) {
+      // Dua jari turun: hentikan putaran seret, masuk mode pinch zum.
+      seretAktif = false;
+      $panggung3d.classList.remove("menyeret");
+      jarakPinch = jarakDuaTitik();
+      return;
+    }
     seretAktif = true;
     jarakSeret = 0;
     seretX = kejadian.clientX;
@@ -861,6 +881,19 @@ function pasangKontrol3d() {
     $panggung3d.classList.add("menyeret");
   });
   $panggung3d.addEventListener("pointermove", (kejadian) => {
+    if (titikSentuh.has(kejadian.pointerId)) {
+      titikSentuh.set(kejadian.pointerId, { x: kejadian.clientX, y: kejadian.clientY });
+    }
+    if (titikSentuh.size >= 2) {
+      // Pinch: besarkan/kecilkan mengikuti perubahan jarak dua jari.
+      const jarakBaru = jarakDuaTitik();
+      if (jarakPinch > 0 && jarakBaru > 0) {
+        skalaZum = batasiNilai((skalaZum * jarakBaru) / jarakPinch, 0.35, 2.2);
+        terapkanSudut3d();
+      }
+      jarakPinch = jarakBaru;
+      return;
+    }
     if (!seretAktif) return;
     const dx = kejadian.clientX - seretX;
     const dy = kejadian.clientY - seretY;
@@ -871,7 +904,11 @@ function pasangKontrol3d() {
     sudutTilt = batasiNilai(sudutTilt - dy * 0.25, 28, 84);
     terapkanSudut3d();
   });
-  const selesaiSeret = () => {
+  const selesaiSeret = (kejadian) => {
+    if (kejadian && typeof kejadian.pointerId === "number") {
+      titikSentuh.delete(kejadian.pointerId);
+    }
+    if (titikSentuh.size < 2) jarakPinch = 0;
     seretAktif = false;
     $panggung3d.classList.remove("menyeret");
   };
@@ -882,7 +919,7 @@ function pasangKontrol3d() {
     kejadian.preventDefault();
     skalaZum = batasiNilai(
       skalaZum * (kejadian.deltaY < 0 ? 1.12 : 1 / 1.12),
-      0.55,
+      0.35,
       2.2
     );
     terapkanSudut3d();
