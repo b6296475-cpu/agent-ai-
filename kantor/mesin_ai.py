@@ -15,7 +15,7 @@ import random
 import urllib.error
 import urllib.request
 
-from . import pelaksana
+from . import akun_ai, pelaksana
 
 # ------------------------------------------------------------- konfigurasi
 
@@ -84,9 +84,13 @@ _PROMPT_SISTEM = (
 )
 
 
-def _panggil_llm(kar, perintah, revisi_ke=0):
-    """Panggil API chat/completions kompatibel OpenAI. Melempar Exception jika gagal."""
-    url = API_BASE + "/chat/completions"
+def _panggil_llm(kar, perintah, revisi_ke=0, api_base=None, api_key=None, model=None):
+    """Panggil API chat/completions kompatibel OpenAI. Melempar Exception jika gagal.
+
+    api_base / api_key / model opsional: dipakai untuk akun AI milik karyawan
+    (menu Akun AI). Bila kosong, dipakai konfigurasi global dari .env.
+    """
+    url = (api_base or API_BASE) + "/chat/completions"
     sistem = _PROMPT_SISTEM.format(
         nama=kar["nama"],
         jabatan=kar["jabatan"],
@@ -102,7 +106,7 @@ def _panggil_llm(kar, perintah, revisi_ke=0):
             "yang ditingkatkan, dan tetap ikuti aturan balasan.)"
         )
     muatan = {
-        "model": MODEL,
+        "model": model or MODEL,
         "messages": [
             {"role": "system", "content": sistem},
             {"role": "user", "content": f"Perintah atasan: {perintah}"},
@@ -115,7 +119,7 @@ def _panggil_llm(kar, perintah, revisi_ke=0):
         data=json.dumps(muatan).encode("utf-8"),
         headers={
             "Content-Type": "application/json",
-            "Authorization": f"Bearer {API_KEY}",
+            "Authorization": f"Bearer {api_key or API_KEY}",
         },
         method="POST",
     )
@@ -129,8 +133,8 @@ def _panggil_llm(kar, perintah, revisi_ke=0):
 
 # --------------------------------------------------------------- pintu utama
 
-def buat_hasil(kar, perintah, revisi_ke=0, skor_lama=None):
-    """Proses perintah menjadi balasan karyawan.
+def _buat_hasil_bawaan(kar, perintah, revisi_ke=0, skor_lama=None):
+    """Jalur lama (tidak diubah): API global dari .env, atau Simulasi Lokal.
 
     revisi_ke > 0 berarti karyawan sedang memperbaiki hasil kerja sebelumnya.
 
@@ -183,6 +187,95 @@ def buat_hasil(kar, perintah, revisi_ke=0, skor_lama=None):
         "skor": skor,
         "revisi": revisi_ke,
     }
+
+
+# ----------------------------------------------- akun AI milik karyawan
+
+def _coba_akun_karyawan(kar, perintah, revisi_ke):
+    """Coba akun AI karyawan (menu Akun AI) berurutan dari yang utama.
+
+    Mengembalikan (hasil, catatan):
+      hasil   : dict hasil kerja bila salah satu akun berhasil, selain itu None
+      catatan : kalimat info bila ada akun yang gagal (kosong bila tidak ada)
+    Karyawan tanpa akun aktif -> (None, "") sehingga jalur lama dipakai.
+    """
+    daftar = akun_ai.akun_siap(kar.get("id", ""))
+    if not daftar:
+        return None, ""
+    gagal = []
+    for akun in daftar:
+        try:
+            teks = _panggil_llm(
+                kar, perintah, revisi_ke,
+                api_base=akun["api_base"], api_key=akun["api_key"],
+                model=akun["model"],
+            )
+        except Exception as galat:  # kantor tidak boleh berhenti karena satu akun
+            pesan = akun_ai.ringkas_galat(galat, akun["api_key"])
+            akun_ai.catat(akun["id"], False, pesan)
+            gagal.append(f"\"{akun['nama']}\" ({pesan})")
+            continue
+        akun_ai.catat(akun["id"], True)
+        if gagal:
+            teks += (
+                f"\n\n(catatan: akun {'; '.join(gagal)} gagal, "
+                f"memakai akun cadangan \"{akun['nama']}\")"
+            )
+        skor = min(98, 88 + 3 * min(revisi_ke, 3) + random.randint(0, 3))
+        return {
+            "mesin": f"Akun AI: {akun['nama']} ({akun['model']})",
+            "pembuka": "",
+            "hasil": teks,
+            "penutup": "",
+            "skor": skor,
+            "revisi": revisi_ke,
+        }, ""
+    return None, (
+        "(catatan: semua akun AI karyawan ini gagal dipakai - "
+        + "; ".join(gagal) + "; hasil ini dari mesin bawaan kantor)"
+    )
+
+
+def buat_hasil(kar, perintah, revisi_ke=0, skor_lama=None):
+    """Pintu utama: akun AI karyawan lebih dulu, lalu jalur lama bila perlu.
+
+    Bentuk hasil sama persis dengan _buat_hasil_bawaan (mesin, pembuka, hasil,
+    penutup, skor, revisi). Karyawan yang belum punya akun tidak terpengaruh.
+    """
+    hasil, catatan = _coba_akun_karyawan(
+        kar, (perintah or "").strip(), revisi_ke
+    )
+    if hasil is not None:
+        return hasil
+    hasil = _buat_hasil_bawaan(kar, perintah, revisi_ke, skor_lama)
+    if catatan:
+        hasil["hasil"] = hasil["hasil"] + "\n\n" + catatan
+    return hasil
+
+
+def tes_koneksi(akun):
+    """Tes satu akun dengan permintaan singkat. Mengembalikan (ok, pesan)."""
+    muatan = {
+        "model": akun["model"],
+        "messages": [{"role": "user", "content": "Balas dengan satu kata: siap"}],
+        "max_tokens": 16,
+    }
+    permintaan = urllib.request.Request(
+        akun["api_base"] + "/chat/completions",
+        data=json.dumps(muatan).encode("utf-8"),
+        headers={
+            "Content-Type": "application/json",
+            "Authorization": f"Bearer {akun['api_key']}",
+        },
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(permintaan, timeout=20) as balasan:
+            data = json.loads(balasan.read().decode("utf-8"))
+        isi = (data["choices"][0]["message"]["content"] or "").strip()
+    except Exception as galat:
+        return False, akun_ai.ringkas_galat(galat, akun["api_key"])
+    return True, f"Tersambung. Balasan: {isi[:60] or '(kosong)'}"
 
 
 # ------------------------------------------------------- obrolan sela kantor

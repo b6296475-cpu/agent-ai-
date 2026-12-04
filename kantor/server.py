@@ -22,7 +22,7 @@ from datetime import datetime
 
 from flask import Flask, jsonify, render_template, request
 
-from . import mesin_ai
+from . import akun_ai, hasil_berkas, mesin_ai
 from .data_karyawan import DIVISI_URUT, KARYAWAN
 
 # Folder template/statik ada di akar project (satu tingkat di atas paket kantor)
@@ -118,6 +118,12 @@ def _proses_perintah(kar_id, perintah, revisi_ke=0, skor_lama=None):
     hasil = mesin_ai.buat_hasil(
         kar, perintah, revisi_ke=revisi_ke, skor_lama=skor_lama
     )
+    # Salin hasil kerja ke berkas di folder output/ (gagal menyimpan tidak
+    # boleh menghentikan pekerjaan karyawan).
+    try:
+        berkas_hasil = hasil_berkas.simpan(kar, perintah, hasil, revisi_ke)
+    except OSError:
+        berkas_hasil = None
     waktu = datetime.now().strftime("%H:%M:%S")
     with KUNCI:
         kar["riwayat"].append(
@@ -152,6 +158,10 @@ def _proses_perintah(kar_id, perintah, revisi_ke=0, skor_lama=None):
                 f"{kar['panggilan']} menyelesaikan tugas (skor mutu "
                 f"{hasil.get('skor', 0)}/100)"
             )
+        if berkas_hasil:
+            catat_log(f"Hasil {kar['panggilan']} tersimpan: {berkas_hasil}")
+        else:
+            catat_log(f"Hasil {kar['panggilan']} gagal disimpan ke folder output.")
 
 
 def _pekerja_santai():
@@ -470,3 +480,106 @@ def api_status_karyawan(kar_id):
         else:
             return jsonify({"ok": False, "pesan": "Aksi tidak dikenal."}), 400
     return jsonify({"ok": True})
+
+
+# ------------------------------------------------- menu Akun AI karyawan
+# Tiap karyawan boleh punya beberapa akun AI. Akun paling atas = utama;
+# bila gagal, pekerjaan otomatis pindah ke akun aktif berikutnya.
+# Kunci API tidak pernah dikirim balik ke browser (hanya versi samaran).
+
+def _galat_akun(pesan, kode=400):
+    return jsonify({"ok": False, "pesan": pesan}), kode
+
+
+def _tak_ditemukan():
+    return _galat_akun("Akun AI tidak ditemukan.", 404)
+
+
+def _nama_karyawan(kar_id):
+    kar = KEADAAN.get(kar_id)
+    return kar["panggilan"] if kar else kar_id
+
+
+@app.route("/api/akun-ai")
+def api_akun_daftar():
+    return jsonify(
+        {
+            "ok": True,
+            "penyedia": akun_ai.PENYEDIA,
+            "batas": akun_ai.BATAS_AKUN_PER_KARYAWAN,
+            "akun": akun_ai.daftar_semua(),
+        }
+    )
+
+
+@app.route("/api/akun-ai", methods=["POST"])
+def api_akun_tambah():
+    isi = request.get_json(silent=True) or {}
+    kar_id = isi.get("karyawan_id", "")
+    if kar_id not in KEADAAN:
+        return _galat_akun("Karyawan tidak ditemukan.")
+    try:
+        akun = akun_ai.tambah(kar_id, isi)
+    except ValueError as galat:
+        return _galat_akun(str(galat))
+    with KUNCI:
+        catat_log(
+            f"Akun AI \"{akun['nama']}\" ({akun['model']}) disambungkan "
+            f"ke {_nama_karyawan(kar_id)}."
+        )
+    return jsonify({"ok": True, "akun": akun})
+
+
+@app.route("/api/akun-ai/<akun_id>/ubah", methods=["POST"])
+def api_akun_ubah(akun_id):
+    isi = request.get_json(silent=True) or {}
+    try:
+        akun = akun_ai.ubah(akun_id, isi)
+    except ValueError as galat:
+        return _galat_akun(str(galat))
+    if akun is None:
+        return _tak_ditemukan()
+    return jsonify({"ok": True, "akun": akun})
+
+
+@app.route("/api/akun-ai/<akun_id>/hapus", methods=["POST"])
+def api_akun_hapus(akun_id):
+    akun = akun_ai.hapus(akun_id)
+    if akun is None:
+        return _tak_ditemukan()
+    with KUNCI:
+        catat_log(
+            f"Akun AI \"{akun['nama']}\" dilepas dari "
+            f"{_nama_karyawan(akun['karyawan_id'])}."
+        )
+    return jsonify({"ok": True})
+
+
+@app.route("/api/akun-ai/<akun_id>/utama", methods=["POST"])
+def api_akun_utama(akun_id):
+    akun = akun_ai.jadikan_utama(akun_id)
+    if akun is None:
+        return _tak_ditemukan()
+    return jsonify({"ok": True, "akun": akun})
+
+
+@app.route("/api/akun-ai/<akun_id>/aktif", methods=["POST"])
+def api_akun_aktif(akun_id):
+    isi = request.get_json(silent=True) or {}
+    akun = akun_ai.atur_aktif(akun_id, bool(isi.get("aktif", True)))
+    if akun is None:
+        return _tak_ditemukan()
+    return jsonify({"ok": True, "akun": akun})
+
+
+@app.route("/api/akun-ai/<akun_id>/tes", methods=["POST"])
+def api_akun_tes(akun_id):
+    """Kirim permintaan singkat ke API akun untuk memastikan tersambung."""
+    akun = akun_ai.ambil_untuk_tes(akun_id)
+    if akun is None:
+        return _tak_ditemukan()
+    ok, pesan = mesin_ai.tes_koneksi(akun)
+    akun_ai.catat(akun_id, ok, pesan, dari_tes=True)
+    terbaru = akun_ai.daftar_semua().get(akun["karyawan_id"], [])
+    publik = next((a for a in terbaru if a["id"] == akun_id), None)
+    return jsonify({"ok": True, "tersambung": ok, "pesan": pesan, "akun": publik})
