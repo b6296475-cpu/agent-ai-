@@ -89,6 +89,21 @@ rumit. Cukup klik **`start_kantor_ai.bat`** di Windows dan kantornya hidup.
     tanpa internet).
   - Ada API key di `.env` -> otomatis pakai **API LLM kompatibel OpenAI**;
     bila API gagal, kantor tetap berjalan dengan mundur ke simulasi lokal.
+- **Akun AI per karyawan (tab Akun AI)**: sambungkan tiap karyawan ke satu
+  atau lebih akun AI (OpenAI, Gemini, Claude, DeepSeek, Groq, OpenRouter,
+  atau penyedia kompatibel OpenAI lain). Urutan akun = prioritas: akun
+  paling atas (UTAMA) dipakai lebih dulu; bila gagal, otomatis pindah ke
+  akun aktif berikutnya; bila semua gagal (atau karyawan belum punya akun),
+  karyawan memakai mesin bawaan kantor sehingga kerjanya tidak pernah
+  berhenti. Kunci API disimpan di `akun_ai.json` di PC tempat program
+  berjalan dan TIDAK pernah dikirim balik ke browser - dashboard hanya
+  menerima versi samaran (contoh: "••••a1b2"). Ada tombol Tes Koneksi,
+  Jadikan Utama, Nonaktifkan, Ubah, Hapus, serta statistik pemakaian dan
+  kegagalan tiap akun (maksimal 10 akun per karyawan).
+- **Arsip hasil kerja otomatis (folder output/)**: setiap tugas yang
+  selesai (tugas biasa, perbaikan, maupun proyek paralel) otomatis
+  disalin menjadi berkas teks di `output/<id-karyawan>/` di PC tempat
+  program berjalan. Perbaikan diberi akhiran `_perbaikan-v1`, `-v2`, dst.
 - **Pengelolaan tim sederhana**: kirim karyawan istirahat, panggil kembali,
   dan pantau statistik tugas selesai.
 
@@ -147,6 +162,25 @@ python main.py
 
 Tanpa `.env`, program tetap berjalan penuh dengan simulasi lokal.
 
+## Menyambungkan Akun AI ke Karyawan (opsional)
+
+Selain mesin bawaan kantor, tiap karyawan bisa diberi akun AI miliknya
+sendiri lewat tab **Akun AI**:
+
+1. Buka tab **Akun AI** di bagian atas dashboard, lalu pilih karyawan.
+2. Klik **+ Tambah Akun**, pilih penyedia (OpenAI, Gemini, Claude,
+   DeepSeek, Groq, OpenRouter, atau Kustom), tempel kunci API Anda, lalu
+   Simpan. Alamat API dan nama model otomatis terisi sesuai penyedia dan
+   tetap bisa diubah bebas.
+3. Klik **Tes Koneksi** untuk memastikan akun benar-benar tersambung.
+4. Urutan akun = prioritas. Akun paling atas (bertanda UTAMA) dipakai
+   lebih dulu; bila gagal, otomatis pindah ke akun berikutnya; bila semua
+   gagal, karyawan kembali memakai mesin bawaan kantor.
+
+Kunci API tersimpan di berkas `akun_ai.json` di PC tempat program
+berjalan (otomatis diabaikan git) dan tidak pernah dikirim kembali ke
+browser dalam bentuk utuh.
+
 ## Contoh Perintah
 
 | Pilih karyawan | Contoh perintah |
@@ -185,8 +219,12 @@ kantor-ai/
   kantor/
     data_karyawan.py       data 18 karyawan AI + kepribadian
     pelaksana.py           generator hasil kerja (simulasi lokal)
-    mesin_ai.py            mesin hibrida: lokal / API LLM + fallback
+    mesin_ai.py            mesin hibrida: lokal / API LLM + akun AI karyawan
+                           + fallback
     server.py              server Flask + API dashboard
+    akun_ai.py             akun AI milik tiap karyawan (multi-akun berurutan,
+                           kunci disimpan lokal di akun_ai.json)
+    hasil_berkas.py        arsip hasil kerja ke folder output/
   templates/
     dashboard.html         halaman dashboard
   static/
@@ -195,8 +233,13 @@ kantor-ai/
                            zona divisi, dekorasi lobi)
     style-karakter.css     meja karyawan, kartu status, figur karakter,
                            papan nama (k-label) & pose animasi
+    style-akun.css         tampilan menu Akun AI
     app.js                 logika realtime (polling status, kirim perintah,
                            denah kantor 3D)
+    akun-ai.js             logika menu Akun AI (tambah/ubah/tes koneksi)
+  output/
+    BACA-SAYA.txt          penjelasan folder arsip hasil kerja (berkas hasil
+                           kerja otomatis dibuat di sini saat karyawan bekerja)
   scripts/
     uji_api.py             uji menyeluruh API kantor (server harus hidup)
     uji_label.py           uji papan nama & jabatan tiap karakter 3D
@@ -220,3 +263,10 @@ penanganan salah input). Contoh: `python scripts/uji_label.py` lalu
 | `/api/perbaiki` | POST | minta perbaikan hasil terakhir: `{ "karyawan_id": "..." }` (maksimal 3 revisi) |
 | `/api/proyek-paralel` | POST | satu perintah untuk banyak karyawan paralel: `{ "teks": "...", "divisi": "Desain" }` (divisi opsional) |
 | `/api/karyawan/<id>/status` | POST | `{ "aksi": "istirahat" }` atau `{ "aksi": "kembali" }` |
+| `/api/akun-ai` | GET | daftar akun AI per karyawan + pilihan penyedia |
+| `/api/akun-ai` | POST | tambah akun: `{ "karyawan_id": "...", "penyedia": "openai", "api_key": "...", "model": "...", "api_base": "..." }` |
+| `/api/akun-ai/<id>/ubah` | POST | ubah nama/penyedia/alamat/model (kunci kosong = pakai kunci lama) |
+| `/api/akun-ai/<id>/hapus` | POST | hapus akun |
+| `/api/akun-ai/<id>/utama` | POST | jadikan akun paling atas (prioritas utama) |
+| `/api/akun-ai/<id>/aktif` | POST | aktifkan/nonaktifkan: `{ "aktif": false }` |
+| `/api/akun-ai/<id>/tes` | POST | tes koneksi akun ke penyedianya |

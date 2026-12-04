@@ -1,0 +1,263 @@
+/* Menu "Akun AI": sambungkan karyawan ke akun AI (satu karyawan boleh
+   punya beberapa akun). Berdiri sendiri; memakai variabel warna tema
+   dari style.css dan hanya aktif saat <body> berkelas "mode-akun". */
+
+#tampilan-akun {
+  --merah: #f87171;
+  flex: 1 1 auto;
+  display: none;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  padding: 14px;
+}
+body.mode-akun .isi { display: none; }
+body.mode-akun #tampilan-akun { display: flex; }
+
+.akun-kepala {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.akun-judul { font-size: 15px; font-weight: 800; }
+.akun-sub { font-size: 12px; color: var(--teks-redup); margin-top: 2px; }
+.akun-ringkas { display: flex; gap: 8px; flex-wrap: wrap; }
+
+.akun-badan {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 300px 1fr;
+  gap: 14px;
+}
+.akun-panel-kar,
+.akun-panel-detail { overflow-y: auto; }
+
+/* ---------- daftar karyawan ---------- */
+.akun-daftar-kar { padding: 2px 12px 14px; }
+.akun-kar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  margin-bottom: 4px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: rgba(23, 33, 60, 0.45);
+  color: var(--teks);
+  cursor: pointer;
+  text-align: left;
+  font-family: inherit;
+  transition: background 0.2s, border-color 0.2s;
+}
+.akun-kar:hover { background: var(--panel-2); }
+.akun-kar:focus-visible { outline: 2px solid var(--aksen); outline-offset: 1px; }
+.akun-kar.terpilih {
+  background: linear-gradient(120deg, rgba(69, 200, 255, 0.16), rgba(143, 123, 255, 0.12));
+  border-color: rgba(69, 200, 255, 0.65);
+}
+.akun-hitung {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+  white-space: nowrap;
+  background: rgba(148, 163, 184, 0.18);
+  color: var(--abu);
+}
+.akun-hitung.ada { background: rgba(52, 211, 153, 0.16); color: var(--hijau); }
+
+/* ---------- detail karyawan terpilih ---------- */
+.akun-detail {
+  padding: 14px 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.akun-detail-kepala {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.akun-detail-kepala .info-karyawan { flex: 1 1 180px; }
+.akun-detail-kepala .nama { font-size: 15px; }
+.akun-pesan { font-size: 12.5px; color: var(--hijau); min-height: 1em; }
+.akun-pesan.galat { color: var(--merah); }
+.akun-kosong {
+  text-align: center;
+  color: var(--teks-redup);
+  font-size: 13px;
+  padding: 26px 12px;
+  border: 1px dashed var(--garis);
+  border-radius: 14px;
+}
+
+.tombol-akun {
+  padding: 9px 16px;
+  border-radius: 10px;
+  border: none;
+  background: var(--gradien-aksen);
+  color: #06101f;
+  font-weight: 800;
+  font-size: 12.5px;
+  cursor: pointer;
+  font-family: inherit;
+  box-shadow: 0 6px 18px rgba(69, 200, 255, 0.28);
+  transition: filter 0.2s, transform 0.1s;
+}
+.tombol-akun:hover { filter: brightness(1.08); }
+.tombol-akun:active { transform: scale(0.97); }
+.tombol-akun:disabled,
+.tombol-kecil:disabled { opacity: 0.5; cursor: not-allowed; }
+.tombol-kecil.bahaya:hover {
+  border-color: var(--merah);
+  color: var(--merah);
+  background: rgba(248, 113, 113, 0.10);
+}
+
+/* ---------- kartu akun ---------- */
+.akun-kartu {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--garis);
+  border-radius: 14px;
+  background: rgba(23, 33, 60, 0.55);
+}
+.akun-kartu.utama {
+  border-color: rgba(69, 200, 255, 0.6);
+  background: linear-gradient(120deg, rgba(69, 200, 255, 0.10), rgba(143, 123, 255, 0.07));
+}
+.akun-kartu.mati { opacity: 0.62; }
+.akun-baris-atas { display: flex; align-items: center; gap: 10px; }
+.akun-nomor {
+  flex: 0 0 auto;
+  width: 26px; height: 26px;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 800;
+  color: #06101f;
+  background: var(--gradien-aksen);
+}
+.akun-info { flex: 1 1 auto; min-width: 0; }
+.akun-nama {
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+  font-size: 14px; font-weight: 700;
+}
+.akun-meta {
+  font-size: 11.5px;
+  color: var(--teks-redup);
+  overflow-wrap: anywhere;
+}
+.akun-lencana {
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(69, 200, 255, 0.18);
+  color: var(--aksen);
+}
+.akun-lencana.mati { background: rgba(148, 163, 184, 0.2); color: var(--abu); }
+.akun-status {
+  flex: 0 0 auto;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  white-space: nowrap;
+  background: rgba(148, 163, 184, 0.18);
+  color: var(--abu);
+}
+.akun-status.ok { background: rgba(52, 211, 153, 0.16); color: var(--hijau); }
+.akun-status.gagal { background: rgba(248, 113, 113, 0.16); color: var(--merah); }
+.akun-statistik { font-size: 11px; color: var(--teks-redup); }
+.akun-galat-api {
+  font-size: 11.5px;
+  color: var(--merah);
+  overflow-wrap: anywhere;
+}
+.akun-hasil-tes {
+  font-size: 11.5px;
+  color: var(--hijau);
+  overflow-wrap: anywhere;
+}
+.akun-aksi { display: flex; gap: 6px; flex-wrap: wrap; }
+
+/* ---------- formulir ---------- */
+.akun-form {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 12px;
+  padding: 14px;
+  border: 1px solid var(--garis-terang);
+  border-radius: 14px;
+  background: rgba(10, 16, 34, 0.55);
+}
+.akun-form .judul-form {
+  grid-column: 1 / -1;
+  font-size: 12.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+.akun-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 11.5px;
+  color: var(--teks-redup);
+}
+.akun-form label.penuh { grid-column: 1 / -1; }
+.akun-form input,
+.akun-form select {
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--garis);
+  background: rgba(23, 33, 60, 0.9);
+  color: var(--teks);
+  font-size: 14px;
+  font-family: inherit;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.akun-form input:focus,
+.akun-form select:focus {
+  border-color: var(--aksen);
+  box-shadow: 0 0 0 3px rgba(69, 200, 255, 0.18);
+}
+.akun-form .baris-tombol {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.akun-form .galat-form { font-size: 12px; color: var(--merah); flex: 1 1 100%; }
+
+/* ---------- responsif ---------- */
+@media (max-width: 1000px) {
+  /* halaman menggulung alami seperti tampilan dashboard di HP */
+  .akun-badan { grid-template-columns: 1fr; }
+  .akun-panel-kar,
+  .akun-panel-detail { overflow-y: visible; }
+  .akun-daftar-kar { max-height: 38dvh; overflow-y: auto; }
+}
+@media (max-width: 700px) {
+  #tampilan-akun { padding: 10px; gap: 10px; }
+  .akun-form { grid-template-columns: 1fr; }
+  /* input 16px agar iOS tidak zoom otomatis saat fokus */
+  .akun-form input,
+  .akun-form select { font-size: 16px; padding: 12px; }
+  .akun-baris-atas { flex-wrap: wrap; }
+  .akun-status { order: 3; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .akun-kar, .tombol-akun { transition: none; }
+}

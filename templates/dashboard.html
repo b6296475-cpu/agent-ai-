@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=20260603-v3">
   <link rel="stylesheet" href="{{ url_for('static', filename='style-3d.css') }}?v=20260603-v3">
   <link rel="stylesheet" href="{{ url_for('static', filename='style-karakter.css') }}?v=20260603-v3">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style-akun.css') }}?v=1">
 </head>
 <body>
   <header class="kepala">
@@ -22,6 +23,7 @@
       <div class="pilih-tampilan">
         <button id="tab-dashboard" class="tab-tampilan aktif">Dashboard</button>
         <button id="tab-3d" class="tab-tampilan">Kantor 3D</button>
+        <button id="tab-akun" class="tab-tampilan">Akun AI</button>
       </div>
       <span class="jam" id="jam">--:--:--</span>
       <span class="chip" id="chip-mesin" title="Mesin AI yang dipakai karyawan">Mesin: memuat...</span>
@@ -103,6 +105,27 @@
     <div id="bar-pilih-3d"></div>
   </section>
 
+  <!-- Menu Akun AI: sambungkan karyawan ke akun AI (satu karyawan boleh banyak akun) -->
+  <section id="tampilan-akun">
+    <div class="akun-kepala">
+      <div>
+        <div class="akun-judul">Akun AI Karyawan</div>
+        <div class="akun-sub">Akun paling atas dipakai lebih dulu. Bila gagal, otomatis pindah ke akun berikutnya.</div>
+      </div>
+      <div id="akun-ringkas" class="akun-ringkas"></div>
+    </div>
+    <div class="akun-badan">
+      <aside class="panel akun-panel-kar">
+        <h2>Karyawan</h2>
+        <div id="akun-daftar-kar" class="akun-daftar-kar"></div>
+      </aside>
+      <section class="panel akun-panel-detail">
+        <div id="akun-detail" class="akun-detail"></div>
+      </section>
+    </div>
+  </section>
+
   <script src="{{ url_for('static', filename='app.js') }}?v=20260603-v3"></script>
+  <script src="{{ url_for('static', filename='akun-ai.js') }}?v=1"></script>
 </body>
 </html>

@@ -18,3 +18,11 @@ url-tunnel.txt
 # Sistem operasi
 .DS_Store
 Thumbs.db
+
+# Akun AI karyawan (berisi kunci API - jangan diunggah!)
+akun_ai.json
+akun_ai.json.tmp
+
+# Hasil kerja karyawan AI (dibuat otomatis); hanya BACA-SAYA.txt yang ikut
+output/*
+!output/BACA-SAYA.txt

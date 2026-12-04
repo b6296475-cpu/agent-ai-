@@ -1,0 +1,20 @@
+FOLDER OUTPUT - HASIL KERJA KARYAWAN AI
+PT. AI SENTOSA
+
+Setiap kali karyawan selesai mengerjakan tugas (tugas biasa, perbaikan,
+atau proyek paralel), hasilnya otomatis disimpan di sini sebagai berkas
+.txt, satu subfolder untuk tiap karyawan:
+
+    output\<id-karyawan>\<tanggal>_<jam>_<ringkasan-perintah>.txt
+
+Contoh:
+    output\rizky\2026-12-04_101233_buat-kode-fungsi-hitung-diskon.txt
+
+Perbaikan hasil diberi akhiran _perbaikan-v1, _perbaikan-v2, dst.
+
+Catatan:
+  - Berkas tersimpan di PC tempat program berjalan, bukan di HP.
+  - Folder ini boleh dibersihkan kapan saja; program membuat subfolder
+    karyawan lagi bila perlu.
+  - Biarkan BACA-SAYA.txt tetap ada supaya folder output ikut saat
+    program dikemas ke zip.
